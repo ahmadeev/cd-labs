@@ -6,6 +6,7 @@ import ru.ivk.parser.ast.Statement;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class SemanticAnalyzer {
     private SemanticEnvironment environment = new SemanticEnvironment(null);
@@ -19,107 +20,81 @@ public class SemanticAnalyzer {
     }
 
     public void VisitStatement(Statement statement) {
-        switch (statement) {
-            case (statement instanceof Statement.VarStatement):
-                Statement.VarStatement varStatement = (Statement.VarStatement) statement;
+        if (statement instanceof Statement.VarStatement) {
+            Statement.VarStatement varStatement = (Statement.VarStatement) statement;
 
-                if (varStatement.initializer != null)
-                {
-                    VisitExpression(varStatement.initializer);
-                }
+            if (varStatement.initializer != null) {
+                VisitExpression(varStatement.initializer);
+            }
 
-                if (!environment.defineVariable(varStatement.name))
-                {
-                    errors.add(String.format("Variable '%s' is already defined.", varStatement.name));
-                }
+            if (!environment.defineVariable(varStatement.name)) {
+                errors.add(String.format("Variable '%s' is already defined.", varStatement.name));
+            }
+        } else if (statement instanceof Statement.PrintStatement) {
+            Statement.PrintStatement printStatement = (Statement.PrintStatement) statement;
 
-                break;
-            case (statement instanceof Statement.PrintStatement):
-                Statement.PrintStatement printStatement = (Statement.PrintStatement) statement;
+            VisitExpression(printStatement.expression);
+        } else if (statement instanceof Statement.ExpressionStatement) {
+            Statement.ExpressionStatement expressionStatement = (Statement.ExpressionStatement) statement;
 
-                VisitExpression(printStatement.expression);
-                break;
-            case (statement instanceof Statement.ExpressionStatement):
-                Statement.ExpressionStatement expressionStatement = (Statement.ExpressionStatement) statement;
+            VisitExpression(expressionStatement.expression);
+        } else if (statement instanceof Statement.BlockStatement) {
+            Statement.BlockStatement blockStatement = (Statement.BlockStatement) statement;
 
-                VisitExpression(expressionStatement.expression);
-                break;
-            case (statement instanceof Statement.BlockStatement):
-                Statement.BlockStatement blockStatement = (Statement.BlockStatement) statement;
+            SemanticEnvironment previousEnvironment = environment;
+            environment = new SemanticEnvironment(previousEnvironment);
 
-                SemanticEnvironment previousEnvironment = environment;
-                environment = new SemanticEnvironment(previousEnvironment);
-
-                for (Statement innerStatement : blockStatement.statements){
-                    VisitStatement(innerStatement);
-                }
+            for (Statement innerStatement : blockStatement.statements) {
+                VisitStatement(innerStatement);
+            }
 
             environment = previousEnvironment;
+        } else if (statement instanceof Statement.IfStatement) {
+            Statement.IfStatement ifStatement = (Statement.IfStatement) statement;
 
-            break;
-            case (statement instanceof Statement.IfStatement):
-                Statement.IfStatement ifStatement = (Statement.IfStatement) statement;
+            VisitExpression(ifStatement.condition);
+            VisitStatement(ifStatement.thenBranch);
+            if (ifStatement.elseBranch != null) {
+                VisitStatement(ifStatement.elseBranch);
+            }
+        } else if (statement instanceof Statement.WhileStatement) {
+            Statement.WhileStatement whileStatement = (Statement.WhileStatement) statement;
 
-                VisitExpression(ifStatement.condition);
-                VisitStatement(ifStatement.thenBranch);
-                if (ifStatement.elseBranch != null)
-                {
-                    VisitStatement(ifStatement.elseBranch);
-                }
-                break;
-
-            case (statement instanceof Statement.WhileStatement):
-                Statement.WhileStatement whileStatement = (Statement.WhileStatement) statement;
-
-                VisitExpression(whileStatement.condition);
-                VisitStatement(whileStatement.body);
-                break;
-
-            default:
-                errors.add(String.format("Unsupported statement type: %s", statement.getClass().getSimpleName()));
-                break;
+            VisitExpression(whileStatement.condition);
+            VisitStatement(whileStatement.body);
+        } else {
+            errors.add(String.format("Unsupported statement type: %s", statement.getClass().getSimpleName()));
         }
     }
 
 
-    public void VisitExpression(Expression expression)
-    {
-        switch (expression)
-        {
-            case (expression instanceof Expression.NumberExpression):
-            case (expression instanceof Expression.StringExpression):
-                break;
+    public void VisitExpression(Expression expression) {
+        if (expression instanceof Expression.NumberExpression || expression instanceof Expression.StringExpression) {
+            return;
+        } else if (expression instanceof Expression.VariableExpression) {
+            Expression.VariableExpression v = (Expression.VariableExpression) expression;
 
-            case (expression instanceof Expression.VariableExpression):
-                Expression.VariableExpression v = (Expression.VariableExpression) expression;
+            if (!environment.isVariableDefined(v.name)) {
+                errors.add(String.format("Variable '%s' is not defined.", v.name));
+            }
+        } else if (expression instanceof Expression.AssignExpression) {
+            Expression.AssignExpression a = (Expression.AssignExpression) expression;
 
-                if (!environment.isVariableDefined(v.name))
-                {
-                    errors.add(String.format("Variable '%s' is not defined.", v.name));
-                }
-                break;
-            case (expression instanceof Expression.AssignExpression):
-                Expression.AssignExpression a = (Expression.AssignExpression) expression;
+            VisitExpression(a.value);
+            if (!environment.isVariableDefined(a.name)) {
+                errors.add(String.format("Variable '%s' is not defined.", a.name));
+            }
+        } else if (expression instanceof Expression.BinaryExpression) {
+            Expression.BinaryExpression b = (Expression.BinaryExpression) expression;
 
-                VisitExpression(a.value);
-                if (!environment.isVariableDefined(a.name)) {
-                    errors.add(String.format("Variable '%s' is not defined.", a.name));
-                }
-                break;
-            case (expression instanceof Expression.BinaryExpression):
-                Expression.BinaryExpression b = (Expression.BinaryExpression) expression;
+            VisitExpression(b.left);
+            VisitExpression(b.right);
+        } else if (expression instanceof Expression.UnaryExpression) {
+            Expression.UnaryExpression u = (Expression.UnaryExpression) expression;
 
-                VisitExpression(b.left);
-                VisitExpression(b.right);
-                break;
-            case (expression instanceof Expression.UnaryExpression):
-                Expression.UnaryExpression u = (Expression.UnaryExpression) expression;
-
-                VisitExpression(u.right);
-                break;
-            default:
-                errors.add(String.format("Unsupported expression type: %s", expression.getClass().getSimpleName()));
-                break;
+            VisitExpression(u.right);
+        } else {
+            errors.add(String.format("Unsupported expression type: %s", expression.getClass().getSimpleName()));
         }
     }
 }
