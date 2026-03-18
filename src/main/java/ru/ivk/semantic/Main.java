@@ -16,23 +16,26 @@ public class Main {
         // var y = 0; var x; while (y < 1) { x = 1; y = y + 1; } // ok
         // var y = 0; var x; if (y < 1) { x = 1; } // ok
         // var y = 0; var x; if (y < 1) { y = 1; } // init = false, used = false
-        String codeExample = "var x; var y = x + 1;";
 
-        // x = 1; // def = false
-        // var y = 1; // used = false
-        // var x; var y = x + 1; // init = false
+        String[] codeExamples = new String[]{
+                "x = 1;", // def = false
+                "var y = 1;", // used = false
+                "var x; var y = x + 1;" // init = false
+        };
 
-        System.out.println(codeExample);
+        for (String codeExample : codeExamples) {
+            System.out.println("============ " + codeExample + " ============");
 
-        Lexer lexer = new Lexer(codeExample);
-        List<Token> tokens = lexer.tokenize();
+            Lexer lexer = new Lexer(codeExample);
+            List<Token> tokens = lexer.tokenize();
 
-        Parser parser = new Parser(tokens);
-        List<Statement> ast = parser.parse();
+            Parser parser = new Parser(tokens);
+            List<Statement> ast = parser.parse();
 
-        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer();
-        semanticAnalyzer.analyze(ast);
-        System.out.printf("Errors: %s%n", semanticAnalyzer.getErrors());
-        System.out.printf("Warnings: %s%n", semanticAnalyzer.getWarnings());
+            SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer();
+            semanticAnalyzer.analyze(ast);
+            System.out.printf("Errors: %s%n", semanticAnalyzer.getErrors());
+            System.out.printf("Warnings: %s%n", semanticAnalyzer.getWarnings());
+        }
     }
 }
