@@ -11,11 +11,15 @@ public class SemanticAnalyzer {
     private SemanticEnvironment environment = new SemanticEnvironment(null);
     @Getter
     private final List<String> errors = new ArrayList<>();
+    @Getter
+    private final List<String> warnings = new ArrayList<>();
 
     public void analyze(List<Statement> statements) {
         for (Statement statement : statements) {
             visitStatement(statement);
         }
+
+        warnings.addAll(environment.scan());
     }
 
     public void visitStatement(Statement statement) {
@@ -28,6 +32,10 @@ public class SemanticAnalyzer {
 
             if (!environment.defineVariable(varStatement.name)) {
                 errors.add(String.format("Variable '%s' is already defined.", varStatement.name));
+            }
+
+            if (varStatement.initializer != null && environment.isVariableDefined(varStatement.name)) {
+                environment.initializeVariable(varStatement.name);
             }
         } else if (statement instanceof Statement.PrintStatement) {
             Statement.PrintStatement printStatement = (Statement.PrintStatement) statement;
@@ -46,6 +54,8 @@ public class SemanticAnalyzer {
             for (Statement innerStatement : blockStatement.statements) {
                 visitStatement(innerStatement);
             }
+
+            warnings.addAll(environment.scan());
 
             environment = previousEnvironment;
         } else if (statement instanceof Statement.IfStatement) {
@@ -75,6 +85,8 @@ public class SemanticAnalyzer {
 
             if (!environment.isVariableDefined(v.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", v.name));
+            } else {
+                environment.useVariable(v.name);
             }
         } else if (expression instanceof Expression.AssignExpression) {
             Expression.AssignExpression a = (Expression.AssignExpression) expression;
@@ -82,6 +94,9 @@ public class SemanticAnalyzer {
             visitExpression(a.value);
             if (!environment.isVariableDefined(a.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", a.name));
+            } else {
+                environment.initializeVariable(a.name);
+                environment.useVariable(a.name);
             }
         } else if (expression instanceof Expression.BinaryExpression) {
             Expression.BinaryExpression b = (Expression.BinaryExpression) expression;

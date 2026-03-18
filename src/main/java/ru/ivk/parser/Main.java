@@ -8,7 +8,7 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        String codeExample = "var x = 123; print x + 5;";
+        String codeExample = "var x;"; // var x = 123; print x + 5;
 
         System.out.println(codeExample);
 
@@ -18,6 +18,10 @@ public class Main {
         Parser parser = new Parser(tokens);
         List<Statement> ast = parser.parse();
 
-        System.out.printf("Успешно распарсено: %d инструкций на верхнем уровне.", ast.size());
+        System.out.printf("Успешно распарсено: %d инструкций на верхнем уровне.%n", ast.size());
+
+        for (Statement statement : ast) {
+            System.out.println(statement.getClass().getSimpleName());
+        }
     }
 }
