@@ -1,7 +1,5 @@
 package ru.ivk.semantic;
 
-import ru.ivk.parser.ast.Expression;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -106,11 +104,11 @@ public class SemanticEnvironment {
             // System.out.printf("%s: (def) %b, (init) %b, (used) %b%n", entry.getKey(), entry.getValue().isDefined, entry.getValue().isInitialized, entry.getValue().isUsed);
 
             if (!entry.getValue().isInitialized) {
-                warnings.add(String.format("Variable '%s' is not initialized", entry.getKey()));
+                warnings.add(String.format("Variable '%s' is not initialized.", entry.getKey()));
             }
 
             if (!entry.getValue().isUsed) {
-                warnings.add(String.format("Variable '%s' is unused", entry.getKey()));
+                warnings.add(String.format("Variable '%s' is unused.", entry.getKey()));
             }
         }
 

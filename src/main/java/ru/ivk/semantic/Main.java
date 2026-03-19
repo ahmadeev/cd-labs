@@ -20,7 +20,7 @@ public class Main {
         String[] codeExamples = new String[]{
                 "x = 1;", // def = false
                 "var y = 1;", // used = false
-                "var x; var y = x + 1;" // init = false
+                "var x; var y = x + 1;", // init = false
         };
 
         for (String codeExample : codeExamples) {
