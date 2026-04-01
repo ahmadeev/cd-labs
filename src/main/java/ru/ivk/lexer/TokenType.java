@@ -10,6 +10,9 @@ public enum TokenType {
     T_STRING,
     T_BOOLEAN,
 
+    TRUE,
+    FALSE,
+
     PRINT,
     IF, ELSE,
     WHILE,      // while

@@ -20,8 +20,10 @@ public class Lexer {
             entry("print",TokenType.PRINT),
             entry("if",TokenType.IF),
             entry("else",TokenType.ELSE),
-            entry("while",TokenType.WHILE)
-    );
+            entry("while",TokenType.WHILE),
+            entry("true",TokenType.TRUE),
+            entry("false",TokenType.FALSE)
+            );
 
     private static final Map<String, TokenType> OPERATORS = Map.ofEntries(
             entry("==",TokenType.EQEQ),
