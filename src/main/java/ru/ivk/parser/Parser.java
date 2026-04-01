@@ -236,6 +236,10 @@ public class Parser {
             return new Expression.NumberExpression(value);
         }
 
+        if (match(TokenType.STRING)) {
+            return new Expression.StringExpression(previous().value);
+        }
+
         if (match(TokenType.ID))
         {
             return new Expression.VariableExpression(previous().value);

@@ -2,13 +2,14 @@ package ru.ivk.parser;
 
 import ru.ivk.lexer.Lexer;
 import ru.ivk.lexer.Token;
+import ru.ivk.parser.ast.Expression;
 import ru.ivk.parser.ast.Statement;
 
 import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        String codeExample = "String x; Number y; Boolean z;"; // var x = 123; print x + 5;
+        String codeExample = "var x = \"fwjgw\";"; // var x = 123; print x + 5; // String x; Number y; Boolean z;
 
         System.out.println(codeExample);
 
@@ -27,6 +28,7 @@ public class Main {
 
             if (statement instanceof Statement.VarStatement) {
                 System.out.println(((Statement.VarStatement) statement).type);
+//                System.out.println(((Expression.StringExpression) (((Statement.VarStatement) statement).initializer)).value);
             } else {
                 System.out.println(statement.getClass().getSimpleName());
             }
