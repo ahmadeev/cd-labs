@@ -4,6 +4,7 @@ import ru.ivk.lexer.Token;
 import ru.ivk.lexer.TokenType;
 import ru.ivk.parser.ast.Expression;
 import ru.ivk.parser.ast.Statement;
+import ru.ivk.types.Types;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +28,9 @@ public class Parser {
     }
 
     private Statement parseDeclaration() {
-        if (match(TokenType.VAR)) return parseVarDeclaration();
+        TokenType tokenType = peek().type;
+
+        if (match(TokenType.VAR, TokenType.T_NUMBER, TokenType.T_BOOLEAN, TokenType.T_STRING)) return parseVarDeclaration(tokenType);
 
         return parseStatement();
     }
@@ -41,7 +44,7 @@ public class Parser {
         return parseExpressionStatement();
     }
 
-    private Statement parseVarDeclaration() {
+    private Statement parseVarDeclaration(TokenType variableType) {
         Token name = consume(TokenType.ID, "Ожидается имя переменной.");
         Expression initializer = null;
 
@@ -51,7 +54,9 @@ public class Parser {
 
         consume(TokenType.SEMICOLON, "Ожидается ';' после объявления переменной.");
 
-        return new Statement.VarStatement(name.value, initializer);
+        Types type = getTypeFromTokenType(variableType);
+
+        return new Statement.VarStatement(type, name.value, initializer);
     }
 
     private Statement parseIfStatement() {
@@ -304,5 +309,18 @@ public class Parser {
                         "[Parser Error] Line %d, Col %d: %s", token.line, token.column, message
                 )
         );
+    }
+
+    public Types getTypeFromTokenType(TokenType tokenType) {
+        switch (tokenType) {
+            case T_NUMBER:
+                return Types.NUMBER;
+            case T_STRING:
+                return Types.STRING;
+            case T_BOOLEAN:
+                return Types.BOOLEAN;
+            default:
+                return null;
+        }
     }
 }

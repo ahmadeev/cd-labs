@@ -4,7 +4,11 @@ public enum TokenType {
     NUMBER,
     ID,
     STRING,
+
     VAR,
+    T_NUMBER,
+    T_STRING,
+    T_BOOLEAN,
 
     PRINT,
     IF, ELSE,

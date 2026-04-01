@@ -14,6 +14,9 @@ public class Lexer {
 
     private static final Map<String, TokenType> KEYWORDS = Map.ofEntries(
             entry("var",TokenType.VAR),
+            entry("Number",TokenType.T_NUMBER),
+            entry("String",TokenType.T_STRING),
+            entry("Boolean",TokenType.T_BOOLEAN),
             entry("print",TokenType.PRINT),
             entry("if",TokenType.IF),
             entry("else",TokenType.ELSE),

@@ -8,7 +8,7 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        String codeExample = "var x;"; // var x = 123; print x + 5;
+        String codeExample = "String x; Number y; Boolean z;"; // var x = 123; print x + 5;
 
         System.out.println(codeExample);
 
@@ -23,7 +23,13 @@ public class Main {
         System.out.println("Инструкции:");
 
         for (Statement statement : ast) {
-            System.out.println(statement.getClass().getSimpleName());
+//            System.out.println(statement.getClass().getSimpleName());
+
+            if (statement instanceof Statement.VarStatement) {
+                System.out.println(((Statement.VarStatement) statement).type);
+            } else {
+                System.out.println(statement.getClass().getSimpleName());
+            }
         }
     }
 }

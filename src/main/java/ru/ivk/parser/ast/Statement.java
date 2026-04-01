@@ -1,6 +1,7 @@
 package ru.ivk.parser.ast;
 
 import lombok.Getter;
+import ru.ivk.types.Types;
 
 import java.util.List;
 
@@ -51,10 +52,12 @@ public class Statement {
     /// </summary>
     @Getter
     public static class VarStatement extends Statement {
+        public Types type;
         public String name;
         public Expression initializer; // Может быть null, если разрешено писать просто "var x;"
 
-        public VarStatement(String name, Expression initializer) {
+        public VarStatement(Types type, String name, Expression initializer) {
+            this.type = type;
             this.name = name;
             this.initializer = initializer;
         }

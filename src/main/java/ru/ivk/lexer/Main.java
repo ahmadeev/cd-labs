@@ -5,7 +5,7 @@ import java.util.Random;
 
 public class Main {
     public static void main(String[] args) {
-        String codeExample = "var x;"; // var x = 123; print x + 5;
+        String codeExample = "String"; // var x = 123; print x + 5;
 
         Lexer lexer = new Lexer(codeExample);
         List<Token> tokens = lexer.tokenize();
