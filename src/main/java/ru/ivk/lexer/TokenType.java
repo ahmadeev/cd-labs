@@ -24,6 +24,7 @@ public enum TokenType {
     LPAREN, RPAREN, // ( )
     LBRACE, RBRACE, // { }
     SEMICOLON,      // ;
+    QUOTE,          // "
 
     EOF
 }

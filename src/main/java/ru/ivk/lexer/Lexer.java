@@ -42,7 +42,8 @@ public class Lexer {
             entry(")",TokenType.RPAREN),
             entry("{",TokenType.LBRACE),
             entry("}",TokenType.RBRACE),
-            entry(";",TokenType.SEMICOLON)
+            entry(";",TokenType.SEMICOLON),
+            entry("\"",TokenType.QUOTE)
     );
 
     public Lexer(String input) {
@@ -113,6 +114,28 @@ public class Lexer {
         return new Token(type, text, startPos, startLine, startCol);
     }
 
+    private Token readString() {
+        int startPos = position;
+        int startLine = line;
+        int startCol = column;
+
+        next(); // пропуск quote
+
+        while (peek() != '"' && peek() != '\0') {
+            next();
+        }
+
+        if (peek() != '"') {
+            throw new IllegalStateException("[Lexer Error] Expected '\"' at the end of the string");
+        }
+
+        next(); // пропуск quote
+
+        String text = input.substring(startPos + 1, position - 1);
+
+        return new Token(TokenType.STRING, text, startPos, startLine, startCol);
+    }
+
     private Token readOperatorOrPunctuation() {
         int startPos = position;
         int startLine = line;
@@ -135,6 +158,10 @@ public class Lexer {
         String oneChar = input.charAt(position) + "";
 
         TokenType type = OPERATORS.get(oneChar);
+
+        if (type == TokenType.QUOTE) {
+            return readString();
+        }
 
         if (type != null) {
             next();
