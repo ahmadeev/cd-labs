@@ -240,6 +240,12 @@ public class Parser {
             return new Expression.StringExpression(previous().value);
         }
 
+        if (match(TokenType.TRUE, TokenType.FALSE)) {
+            boolean value = Boolean.parseBoolean(previous().value);
+
+            return new Expression.BooleanExpression(value);
+        }
+
         if (match(TokenType.ID))
         {
             return new Expression.VariableExpression(previous().value);

@@ -47,6 +47,18 @@ public class Expression {
     }
 
     /// <summary>
+    /// Строковый литерал
+    /// </summary>
+    @Getter
+    public static class BooleanExpression extends Expression {
+        public boolean value;
+
+        public BooleanExpression(boolean value) {
+            this.value = value;
+        }
+    }
+
+    /// <summary>
     /// Обращение к переменной по имени (например: x)
     /// </summary>
     @Getter

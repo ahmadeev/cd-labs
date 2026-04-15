@@ -18,9 +18,13 @@ public class Main {
         // var y = 0; var x; if (y < 1) { y = 1; } // init = false, used = false
 
         String[] codeExamples = new String[]{
-                "x = 1;", // def = false
-                "var y = 1;", // used = false
-                "var x; var y = x + 1;", // init = false
+//                "x = 1;", // def = false
+//                "var y = 1;", // used = false
+//                "var x; var y = x + 1;", // init = false
+//                "var x = \"\" + 1234;",
+                "var x = \"\" + 1234 + true;",
+//                "Boolean x = true; Number y = 1; var z = x + y;"
+//                "Boolean x = 1;"
         };
 
         for (String codeExample : codeExamples) {

@@ -1,5 +1,8 @@
 package ru.ivk.semantic;
 
+import lombok.Setter;
+import ru.ivk.types.Types;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -7,31 +10,48 @@ import java.util.Map;
 
 public class SemanticEnvironment {
     private final SemanticEnvironment parent;
-    private final Map<String, VariableStatus> variables;
+    private final Map<String, VariableInfo> variables;
 
     public SemanticEnvironment(SemanticEnvironment parent) {
         this.parent = parent;
         this.variables = new HashMap<>();
     }
 
-    public static class VariableStatus {
+    @Setter
+    public static class VariableInfo {
+        public Types type;
         public boolean isDefined;
         public boolean isUsed;
         public boolean isInitialized;
 
-        public VariableStatus() {
+        public VariableInfo() {
+            this.type = null;
             this.isDefined = false;
             this.isUsed = false;
             this.isInitialized = false;
         }
     }
 
-    public boolean defineVariable(String name) {
+    public Types getVariableType(String variableName) {
+        // todo: check parent
+        if (!variables.containsKey(variableName)) {
+            return null;
+        }
+
+        return variables.get(variableName).type;
+    }
+
+    public boolean defineVariable(String name, Types type) {
         if (variables.containsKey(name)) {
             return false;
         }
 
-        variables.put(name, new VariableStatus() {{ this.isDefined = true; }});
+        VariableInfo info = new VariableInfo();
+
+        info.setDefined(true);
+        info.setType(type);
+
+        variables.put(name, info);
 
         return true;
     }
@@ -50,7 +70,7 @@ public class SemanticEnvironment {
 
     public boolean useVariable(String name) {
         SemanticEnvironment env = this.parent;
-        VariableStatus vs = variables.get(name);
+        VariableInfo vs = variables.get(name);
 
         while (vs == null && env != null) {
             if (env.variables.containsKey(name)) {
@@ -74,7 +94,7 @@ public class SemanticEnvironment {
 
     public boolean initializeVariable(String name) {
         SemanticEnvironment env = this.parent;
-        VariableStatus vs = variables.get(name);
+        VariableInfo vs = variables.get(name);
 
         while (vs == null && env != null) {
             System.out.println(env.variables);
@@ -100,7 +120,7 @@ public class SemanticEnvironment {
     public List<String> scan() {
         List<String> warnings = new ArrayList<>();
 
-        for (Map.Entry<String, VariableStatus> entry : variables.entrySet()) {
+        for (Map.Entry<String, VariableInfo> entry : variables.entrySet()) {
             // System.out.printf("%s: (def) %b, (init) %b, (used) %b%n", entry.getKey(), entry.getValue().isDefined, entry.getValue().isInitialized, entry.getValue().isUsed);
 
             if (!entry.getValue().isInitialized) {

@@ -3,6 +3,7 @@ package ru.ivk.semantic;
 import lombok.Getter;
 import ru.ivk.parser.ast.Expression;
 import ru.ivk.parser.ast.Statement;
+import ru.ivk.types.Types;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,11 +27,18 @@ public class SemanticAnalyzer {
         if (statement instanceof Statement.VarStatement) {
             Statement.VarStatement varStatement = (Statement.VarStatement) statement;
 
+            Types variableType = ((Statement.VarStatement) statement).type;
+            Types valueType = ((Statement.VarStatement) statement).type;
+
             if (varStatement.initializer != null) {
-                visitExpression(varStatement.initializer);
+                valueType = visitExpression(varStatement.initializer);
             }
 
-            if (!environment.defineVariable(varStatement.name)) {
+            if (variableType != valueType) {
+                errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
+            }
+
+            if (!environment.defineVariable(varStatement.name, varStatement.type)) {
                 errors.add(String.format("Variable '%s' is already defined.", varStatement.name));
             }
 
@@ -77,38 +85,82 @@ public class SemanticAnalyzer {
     }
 
 
-    public void visitExpression(Expression expression) {
-        if (expression instanceof Expression.NumberExpression || expression instanceof Expression.StringExpression) {
-            return;
+    public Types visitExpression(Expression expression) {
+        if (
+                expression instanceof Expression.NumberExpression ||
+                expression instanceof Expression.StringExpression ||
+                expression instanceof Expression.BooleanExpression
+        ) {
+            return getTypeFromExpressionInstance(expression);
         } else if (expression instanceof Expression.VariableExpression) {
             Expression.VariableExpression v = (Expression.VariableExpression) expression;
 
             if (!environment.isVariableDefined(v.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", v.name));
+
+                return null;
             } else {
                 environment.useVariable(v.name);
+
+                return environment.getVariableType(v.name);
             }
         } else if (expression instanceof Expression.AssignExpression) {
             Expression.AssignExpression a = (Expression.AssignExpression) expression;
 
-            visitExpression(a.value);
+            Types valueType = visitExpression(a.value);
+
             if (!environment.isVariableDefined(a.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", a.name));
+
+                return null;
             } else {
                 environment.initializeVariable(a.name);
                 environment.useVariable(a.name);
+
+                Types variableType = environment.getVariableType(a.name);
+
+                if (variableType != valueType) {
+                    errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
+                }
+
+                return variableType;
             }
         } else if (expression instanceof Expression.BinaryExpression) {
             Expression.BinaryExpression b = (Expression.BinaryExpression) expression;
 
-            visitExpression(b.left);
-            visitExpression(b.right);
+            Types leftType = visitExpression(b.left);
+            Types rightType = visitExpression(b.right);
+
+            if (leftType != rightType) {
+                errors.add(String.format("Type Mismatch Error: %s, %s",
+                        leftType, rightType));
+            }
         } else if (expression instanceof Expression.UnaryExpression) {
             Expression.UnaryExpression u = (Expression.UnaryExpression) expression;
 
-            visitExpression(u.right);
+            Types type = visitExpression(u.right);
+
+            if (type == Types.NUMBER || type == Types.BOOLEAN) {
+                return type;
+            } else {
+                return null;
+            }
         } else {
             errors.add(String.format("Unsupported expression type: %s", expression.getClass().getSimpleName()));
         }
+
+        return null;
+    }
+
+    private Types getTypeFromExpressionInstance(Expression expression) {
+        if (expression instanceof Expression.NumberExpression) {
+            return Types.NUMBER;
+        } else if (expression instanceof Expression.StringExpression) {
+            return Types.STRING;
+        } else if (expression instanceof Expression.BooleanExpression) {
+            return Types.BOOLEAN;
+        }
+
+        return null;
     }
 }

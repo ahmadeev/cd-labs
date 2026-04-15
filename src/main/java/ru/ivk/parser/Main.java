@@ -9,7 +9,7 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        String codeExample = "var x = \"fwjgw\";"; // var x = 123; print x + 5; // String x; Number y; Boolean z;
+        String codeExample = "var x = true;"; // var x = 123; print x + 5; // String x; Number y; Boolean z;
 
         System.out.println(codeExample);
 
@@ -27,7 +27,8 @@ public class Main {
 //            System.out.println(statement.getClass().getSimpleName());
 
             if (statement instanceof Statement.VarStatement) {
-                System.out.println(((Statement.VarStatement) statement).type);
+                System.out.printf("%s: %s%n", statement.getClass().getSimpleName(), ((Statement.VarStatement) statement).type);
+                System.out.println(((Statement.VarStatement) statement).initializer);
 //                System.out.println(((Expression.StringExpression) (((Statement.VarStatement) statement).initializer)).value);
             } else {
                 System.out.println(statement.getClass().getSimpleName());
