@@ -24,35 +24,58 @@ public class Parser {
         while (!isAtEnd()) {
             statements.add(parseDeclaration());
         }
+
         return statements;
     }
 
     private Statement parseDeclaration() {
         TokenType tokenType = peek().type;
 
-        if (match(TokenType.VAR, TokenType.T_NUMBER, TokenType.T_BOOLEAN, TokenType.T_STRING)) return parseVarDeclaration(tokenType);
+        if (match(TokenType.VAR, TokenType.T_NUMBER, TokenType.T_BOOLEAN, TokenType.T_STRING)) {
+            return parseVarDeclaration(tokenType);
+        }
 
         return parseStatement();
     }
 
     private Statement parseStatement() {
-        if (match(TokenType.IF)) return parseIfStatement();
-        if (match(TokenType.WHILE)) return parseWhileStatement();
-        if (match(TokenType.PRINT)) return parsePrintStatement();
-        if (match(TokenType.LBRACE)) return new Statement.BlockStatement(parseBlock());
+        if (match(TokenType.IF)) {
+            return parseIfStatement();
+        }
+
+        if (match(TokenType.WHILE)) {
+            return parseWhileStatement();
+        }
+
+        if (match(TokenType.PRINT)) {
+            return parsePrintStatement();
+        }
+
+        if (match(TokenType.LBRACE)) {
+            return new Statement.BlockStatement(parseBlock());
+        }
 
         return parseExpressionStatement();
     }
 
     private Statement parseVarDeclaration(TokenType variableType) {
-        Token name = consume(TokenType.ID, "Ожидается имя переменной.");
+        Token declarationToken = previous();
+        Token name = consume(TokenType.ID, "Expected variable name.");
         Expression initializer = null;
 
         if (match(TokenType.EQ)) {
             initializer = parseExpression();
+        } else if (variableType == TokenType.VAR) {
+            throw new RuntimeException(
+                    String.format(
+                            "[Parser Error] Line %d, Col %d: Variable declared with 'var' must have an initializer.",
+                            declarationToken.line,
+                            declarationToken.column
+                    )
+            );
         }
 
-        consume(TokenType.SEMICOLON, "Ожидается ';' после объявления переменной.");
+        consume(TokenType.SEMICOLON, "Expected ';' after variable declaration.");
 
         Types type = getTypeFromTokenType(variableType);
 
@@ -60,9 +83,9 @@ public class Parser {
     }
 
     private Statement parseIfStatement() {
-        consume(TokenType.LPAREN, "Ожидается '(' после 'if'.");
+        consume(TokenType.LPAREN, "Expected '(' after 'if'.");
         Expression condition = parseExpression();
-        consume(TokenType.RPAREN, "Ожидается ')' после условия 'if'.");
+        consume(TokenType.RPAREN, "Expected ')' after 'if' condition.");
 
         Statement thenBranch = parseStatement();
         Statement elseBranch = null;
@@ -75,9 +98,9 @@ public class Parser {
     }
 
     private Statement parseWhileStatement() {
-        consume(TokenType.LPAREN, "Ожидается '(' после 'while'.");
+        consume(TokenType.LPAREN, "Expected '(' after 'while'.");
         Expression condition = parseExpression();
-        consume(TokenType.RPAREN, "Ожидается ')' после условия 'while'.");
+        consume(TokenType.RPAREN, "Expected ')' after 'while' condition.");
 
         Statement body = parseStatement();
 
@@ -86,14 +109,14 @@ public class Parser {
 
     private Statement parsePrintStatement() {
         Expression value = parseExpression();
-        consume(TokenType.SEMICOLON, "Ожидается ';' после значения.");
+        consume(TokenType.SEMICOLON, "Expected ';' after value.");
 
         return new Statement.PrintStatement(value);
     }
 
     private Statement parseExpressionStatement() {
         Expression expr = parseExpression();
-        consume(TokenType.SEMICOLON, "Ожидается ';' после выражения.");
+        consume(TokenType.SEMICOLON, "Expected ';' after expression.");
 
         return new Statement.ExpressionStatement(expr);
     }
@@ -105,7 +128,7 @@ public class Parser {
             statements.add(parseDeclaration());
         }
 
-        consume(TokenType.RBRACE, "Ожидается '}' после блока.");
+        consume(TokenType.RBRACE, "Expected '}' after block.");
 
         return statements;
     }
@@ -121,15 +144,16 @@ public class Parser {
 
         if (match(TokenType.EQ)) {
             Token equals = previous();
-            Expression value = parseAssignment(); // Рекурсия для a = b = 5
+            Expression value = parseAssignment();
 
-            if (expr instanceof Expression.VariableExpression){
+            if (expr instanceof Expression.VariableExpression) {
                 return new Expression.AssignExpression(((Expression.VariableExpression) expr).name, value);
             }
 
             throw new RuntimeException(
                     String.format(
-                            "[Parser Error] Line %d: Недопустимая цель для присваивания.", equals.line
+                            "[Parser Error] Line %d: Invalid assignment target.",
+                            equals.line
                     )
             );
         }
@@ -215,11 +239,8 @@ public class Parser {
         return expr;
     }
 
-    // 8. Унарные операции (!, -)
-    private Expression parseUnary()
-    {
-        if (match(TokenType.EXCL, TokenType.MINUS))
-        {
+    private Expression parseUnary() {
+        if (match(TokenType.EXCL, TokenType.MINUS)) {
             TokenType op = previous().type;
             Expression right = parseUnary();
             return new Expression.UnaryExpression(op, right);
@@ -246,23 +267,24 @@ public class Parser {
             return new Expression.BooleanExpression(value);
         }
 
-        if (match(TokenType.ID))
-        {
+        if (match(TokenType.ID)) {
             return new Expression.VariableExpression(previous().value);
         }
 
-        if (match(TokenType.LPAREN))
-        {
+        if (match(TokenType.LPAREN)) {
             Expression expr = parseExpression();
-            consume(TokenType.RPAREN, "Ожидается ')' после выражения.");
+            consume(TokenType.RPAREN, "Expected ')' after expression.");
+
             return expr;
         }
-        
+
         Token token = peek();
 
         throw new RuntimeException(
                 String.format(
-                        "[Parser Error] Line %d, Col %d: Ожидается выражение.", token.line, token.column
+                        "[Parser Error] Line %d, Col %d: Expected expression.",
+                        token.line,
+                        token.column
                 )
         );
     }
@@ -311,12 +333,15 @@ public class Parser {
         if (check(type)) {
             return advance();
         }
-        
+
         Token token = peek();
-        
+
         throw new RuntimeException(
                 String.format(
-                        "[Parser Error] Line %d, Col %d: %s", token.line, token.column, message
+                        "[Parser Error] Line %d, Col %d: %s",
+                        token.line,
+                        token.column,
+                        message
                 )
         );
     }
