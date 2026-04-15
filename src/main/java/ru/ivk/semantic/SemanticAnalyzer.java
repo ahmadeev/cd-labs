@@ -27,25 +27,7 @@ public class SemanticAnalyzer {
     public void visitStatement(Statement statement) {
         if (statement instanceof Statement.VarStatement) {
             Statement.VarStatement varStatement = (Statement.VarStatement) statement;
-
-            Types variableType = Types.orError(varStatement.type);
-            Types valueType = variableType;
-
-            if (varStatement.initializer != null) {
-                valueType = visitExpression(varStatement.initializer);
-            }
-
-            if (!variableType.isError() && !valueType.isError() && variableType != valueType) {
-                errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
-            }
-
-            if (!environment.defineVariable(varStatement.name, varStatement.type)) {
-                errors.add(String.format("Variable '%s' is already defined.", varStatement.name));
-            }
-
-            if (varStatement.initializer != null && environment.isVariableDefined(varStatement.name)) {
-                environment.initializeVariable(varStatement.name);
-            }
+            visitVarStatement(varStatement);
         } else if (statement instanceof Statement.PrintStatement) {
             Statement.PrintStatement printStatement = (Statement.PrintStatement) statement;
 
@@ -159,6 +141,36 @@ public class SemanticAnalyzer {
         }
 
         return Types.ERROR;
+    }
+
+    private void visitVarStatement(Statement.VarStatement varStatement) {
+        Types initializerType = varStatement.initializer == null
+                ? Types.ERROR
+                : visitExpression(varStatement.initializer);
+        Types variableType = resolveDeclaredVariableType(varStatement, initializerType);
+
+        if (!environment.defineVariable(varStatement.name, variableType)) {
+            errors.add(String.format("Variable '%s' is already defined.", varStatement.name));
+            return;
+        }
+
+        if (varStatement.initializer != null) {
+            environment.initializeVariable(varStatement.name);
+        }
+    }
+
+    private Types resolveDeclaredVariableType(Statement.VarStatement varStatement, Types initializerType) {
+        if (varStatement.type == null) {
+            return initializerType;
+        }
+
+        Types declaredType = Types.orError(varStatement.type);
+
+        if (!initializerType.isError() && initializerType != declaredType) {
+            errors.add(String.format("Type mismatch in assignment: %s = %s.%n", declaredType, initializerType));
+        }
+
+        return declaredType;
     }
 
     private Types resolveBinaryExpressionType(TokenType operator, Types leftType, Types rightType) {

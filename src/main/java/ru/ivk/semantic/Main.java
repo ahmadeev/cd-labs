@@ -25,7 +25,7 @@ public class Main {
 //                "var x = \"\" + 1234 + true;",
                 "var x = (1 + true) * (false - \"x\");",
                 "Boolean x = true; Number y = 1; var z = x + y;",
-                "var x;",
+                "var x = 0;",
 //                "Boolean x = 1;"
         };
 
