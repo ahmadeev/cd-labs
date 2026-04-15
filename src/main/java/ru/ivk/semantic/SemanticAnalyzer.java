@@ -70,15 +70,18 @@ public class SemanticAnalyzer {
         } else if (statement instanceof Statement.IfStatement) {
             Statement.IfStatement ifStatement = (Statement.IfStatement) statement;
 
-            visitExpression(ifStatement.condition);
+            Types conditionType = visitExpression(ifStatement.condition);
+            validateConditionType(conditionType, statement);
             visitStatement(ifStatement.thenBranch);
+
             if (ifStatement.elseBranch != null) {
                 visitStatement(ifStatement.elseBranch);
             }
         } else if (statement instanceof Statement.WhileStatement) {
             Statement.WhileStatement whileStatement = (Statement.WhileStatement) statement;
 
-            visitExpression(whileStatement.condition);
+            Types conditionType = visitExpression(whileStatement.condition);
+            validateConditionType(conditionType, statement);
             visitStatement(whileStatement.body);
         } else {
             errors.add(String.format("Unsupported statement type: %s", statement.getClass().getSimpleName()));
@@ -293,5 +296,31 @@ public class SemanticAnalyzer {
         ));
 
         return Types.ERROR;
+    }
+
+    private void validateConditionType(Types conditionType, Statement statement) {
+        if (conditionType.isError()) {
+            return;
+        }
+
+        if (conditionType != Types.BOOLEAN) {
+            errors.add(String.format(
+                    "Condition in '%s' statement must have type BOOLEAN, got %s.",
+                    getStatementName(statement),
+                    conditionType
+            ));
+        }
+    }
+
+    private String getStatementName(Statement statement) {
+        if (statement instanceof Statement.IfStatement) {
+            return "if";
+        }
+
+        if (statement instanceof Statement.WhileStatement) {
+            return "while";
+        }
+
+        return statement.getClass().getSimpleName();
     }
 }
