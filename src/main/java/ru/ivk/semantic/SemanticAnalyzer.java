@@ -1,6 +1,7 @@
 package ru.ivk.semantic;
 
 import lombok.Getter;
+import ru.ivk.lexer.TokenType;
 import ru.ivk.parser.ast.Expression;
 import ru.ivk.parser.ast.Statement;
 import ru.ivk.types.Types;
@@ -131,34 +132,13 @@ public class SemanticAnalyzer {
             Types leftType = visitExpression(b.left);
             Types rightType = visitExpression(b.right);
 
-            if (leftType.isError() || rightType.isError()) {
-                return Types.ERROR;
-            }
-
-            if (leftType != rightType) {
-                errors.add(String.format("Type Mismatch Error: %s, %s",
-                        leftType, rightType));
-
-                return Types.ERROR;
-            }
-
-            return leftType;
+            return resolveBinaryExpressionType(b.operator, leftType, rightType);
         } else if (expression instanceof Expression.UnaryExpression) {
             Expression.UnaryExpression u = (Expression.UnaryExpression) expression;
 
             Types type = visitExpression(u.right);
 
-            if (type.isError()) {
-                return Types.ERROR;
-            }
-
-            if (type == Types.NUMBER || type == Types.BOOLEAN) {
-                return type;
-            } else {
-                errors.add(String.format("Invalid operand type for unary operator '%s': %s", u.operator, type));
-
-                return Types.ERROR;
-            }
+            return resolveUnaryExpressionType(u.operator, type);
         } else {
             errors.add(String.format("Unsupported expression type: %s", expression.getClass().getSimpleName()));
         }
@@ -174,6 +154,143 @@ public class SemanticAnalyzer {
         } else if (expression instanceof Expression.BooleanExpression) {
             return Types.BOOLEAN;
         }
+
+        return Types.ERROR;
+    }
+
+    private Types resolveBinaryExpressionType(TokenType operator, Types leftType, Types rightType) {
+        if (leftType.isError() || rightType.isError()) {
+            return Types.ERROR;
+        }
+
+        switch (operator) {
+            case PLUS:
+                return resolvePlusType(leftType, rightType);
+            case MINUS:
+            case STAR:
+            case SLASH:
+                return resolveNumericBinaryType(operator, leftType, rightType);
+            case LT:
+            case LTEQ:
+            case GT:
+            case GTEQ:
+                return resolveComparisonType(operator, leftType, rightType);
+            case EQEQ:
+            case NEQ:
+                return resolveEqualityType(operator, leftType, rightType);
+            case AND:
+            case OR:
+                return resolveLogicalType(operator, leftType, rightType);
+            default:
+                errors.add(String.format("Unsupported binary operator '%s'.", operator));
+                return Types.ERROR;
+        }
+    }
+
+    private Types resolveUnaryExpressionType(TokenType operator, Types operandType) {
+        if (operandType.isError()) {
+            return Types.ERROR;
+        }
+
+        switch (operator) {
+            case MINUS:
+                if (operandType == Types.NUMBER) {
+                    return Types.NUMBER;
+                }
+                break;
+            case EXCL:
+                if (operandType == Types.BOOLEAN) {
+                    return Types.BOOLEAN;
+                }
+                break;
+            default:
+                errors.add(String.format("Unsupported unary operator '%s'.", operator));
+                return Types.ERROR;
+        }
+
+        errors.add(String.format(
+                "Invalid operand type for unary operator '%s': %s.",
+                operator,
+                operandType
+        ));
+
+        return Types.ERROR;
+    }
+
+    private Types resolvePlusType(Types leftType, Types rightType) {
+        if (leftType == Types.NUMBER && rightType == Types.NUMBER) {
+            return Types.NUMBER;
+        }
+
+        if (leftType == Types.STRING || rightType == Types.STRING) {
+            return Types.STRING;
+        }
+
+        errors.add(String.format(
+                "Invalid operand types for binary operator '+': %s, %s.",
+                leftType,
+                rightType
+        ));
+
+        return Types.ERROR;
+    }
+
+    private Types resolveNumericBinaryType(TokenType operator, Types leftType, Types rightType) {
+        if (leftType == Types.NUMBER && rightType == Types.NUMBER) {
+            return Types.NUMBER;
+        }
+
+        errors.add(String.format(
+                "Invalid operand types for binary operator '%s': %s, %s.",
+                operator,
+                leftType,
+                rightType
+        ));
+
+        return Types.ERROR;
+    }
+
+    private Types resolveComparisonType(TokenType operator, Types leftType, Types rightType) {
+        if (leftType == Types.NUMBER && rightType == Types.NUMBER) {
+            return Types.BOOLEAN;
+        }
+
+        errors.add(String.format(
+                "Invalid operand types for binary operator '%s': %s, %s.",
+                operator,
+                leftType,
+                rightType
+        ));
+
+        return Types.ERROR;
+    }
+
+    private Types resolveEqualityType(TokenType operator, Types leftType, Types rightType) {
+        if (leftType == rightType) {
+            return Types.BOOLEAN;
+        }
+
+        errors.add(String.format(
+                "Invalid operand types for binary operator '%s': %s, %s.",
+                operator,
+                leftType,
+                rightType
+        ));
+
+        return Types.ERROR;
+    }
+
+    private Types resolveLogicalType(TokenType operator, Types leftType, Types rightType) {
+        if (leftType == Types.BOOLEAN && rightType == Types.BOOLEAN) {
+            return Types.BOOLEAN;
+        }
+
+        errors.add(String.format(
+                "Invalid operand types for binary operator '%s': %s, %s.",
+                operator,
+                leftType,
+                rightType
+        ));
 
         return Types.ERROR;
     }
