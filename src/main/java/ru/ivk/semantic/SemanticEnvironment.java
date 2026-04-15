@@ -33,12 +33,13 @@ public class SemanticEnvironment {
     }
 
     public Types getVariableType(String variableName) {
-        // todo: check parent
-        if (!variables.containsKey(variableName)) {
+        VariableInfo variableInfo = resolveVariableInfo(variableName);
+
+        if (variableInfo == null) {
             return null;
         }
 
-        return variables.get(variableName).type;
+        return variableInfo.type;
     }
 
     public boolean defineVariable(String name, Types type) {
@@ -57,34 +58,14 @@ public class SemanticEnvironment {
     }
 
     public boolean isVariableDefined(String name) {
-        if (variables.containsKey(name)) {
-            return true;
-        }
-
-        if (parent == null) {
-            return false;
-        }
-
-        return parent.isVariableDefined(name);
+        return resolveVariableInfo(name) != null;
     }
 
     public boolean useVariable(String name) {
-        SemanticEnvironment env = this.parent;
-        VariableInfo vs = variables.get(name);
+        VariableInfo variableInfo = resolveVariableInfo(name);
 
-        while (vs == null && env != null) {
-            if (env.variables.containsKey(name)) {
-                // нашли -- вышли
-                vs = env.variables.get(name);
-
-                break;
-            }
-
-            env = env.parent;
-        }
-
-        if (vs != null && vs.isDefined) {
-            vs.isUsed = true;
+        if (variableInfo != null && variableInfo.isDefined) {
+            variableInfo.isUsed = true;
 
             return true;
         }
@@ -93,23 +74,10 @@ public class SemanticEnvironment {
     }
 
     public boolean initializeVariable(String name) {
-        SemanticEnvironment env = this.parent;
-        VariableInfo vs = variables.get(name);
+        VariableInfo variableInfo = resolveVariableInfo(name);
 
-        while (vs == null && env != null) {
-            System.out.println(env.variables);
-            if (env.variables.containsKey(name)) {
-                // нашли -- вышли
-                vs = env.variables.get(name);
-
-                break;
-            }
-
-            env = env.parent;
-        }
-
-        if (vs != null && vs.isDefined) {
-            vs.isInitialized = true;
+        if (variableInfo != null && variableInfo.isDefined) {
+            variableInfo.isInitialized = true;
 
             return true;
         }
@@ -121,8 +89,6 @@ public class SemanticEnvironment {
         List<String> warnings = new ArrayList<>();
 
         for (Map.Entry<String, VariableInfo> entry : variables.entrySet()) {
-            // System.out.printf("%s: (def) %b, (init) %b, (used) %b%n", entry.getKey(), entry.getValue().isDefined, entry.getValue().isInitialized, entry.getValue().isUsed);
-
             if (!entry.getValue().isInitialized) {
                 warnings.add(String.format("Variable '%s' is not initialized.", entry.getKey()));
             }
@@ -133,5 +99,21 @@ public class SemanticEnvironment {
         }
 
         return warnings;
+    }
+
+    private VariableInfo resolveVariableInfo(String name) {
+        SemanticEnvironment env = this;
+
+        while (env != null) {
+            VariableInfo variableInfo = env.variables.get(name);
+
+            if (variableInfo != null) {
+                return variableInfo;
+            }
+
+            env = env.parent;
+        }
+
+        return null;
     }
 }
