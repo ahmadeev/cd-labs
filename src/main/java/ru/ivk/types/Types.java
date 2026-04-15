@@ -4,4 +4,5 @@ public enum Types {
     NUMBER,
     STRING,
     BOOLEAN,
+    ERROR,
 }

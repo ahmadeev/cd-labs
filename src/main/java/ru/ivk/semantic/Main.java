@@ -22,7 +22,8 @@ public class Main {
 //                "var y = 1;", // used = false
 //                "var x; var y = x + 1;", // init = false
 //                "var x = \"\" + 1234;",
-                "var x = \"\" + 1234 + true;",
+//                "var x = \"\" + 1234 + true;",
+                "var x = (1 + true) * (false - \"x\");",
 //                "Boolean x = true; Number y = 1; var z = x + y;"
 //                "Boolean x = 1;"
         };

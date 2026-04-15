@@ -27,14 +27,14 @@ public class SemanticAnalyzer {
         if (statement instanceof Statement.VarStatement) {
             Statement.VarStatement varStatement = (Statement.VarStatement) statement;
 
-            Types variableType = ((Statement.VarStatement) statement).type;
-            Types valueType = ((Statement.VarStatement) statement).type;
+            Types variableType = normalizeType(varStatement.type);
+            Types valueType = variableType;
 
             if (varStatement.initializer != null) {
                 valueType = visitExpression(varStatement.initializer);
             }
 
-            if (variableType != valueType) {
+            if (!isError(variableType) && !isError(valueType) && variableType != valueType) {
                 errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
             }
 
@@ -98,11 +98,11 @@ public class SemanticAnalyzer {
             if (!environment.isVariableDefined(v.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", v.name));
 
-                return null;
+                return Types.ERROR;
             } else {
                 environment.useVariable(v.name);
 
-                return environment.getVariableType(v.name);
+                return normalizeType(environment.getVariableType(v.name));
             }
         } else if (expression instanceof Expression.AssignExpression) {
             Expression.AssignExpression a = (Expression.AssignExpression) expression;
@@ -112,14 +112,14 @@ public class SemanticAnalyzer {
             if (!environment.isVariableDefined(a.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", a.name));
 
-                return null;
+                return Types.ERROR;
             } else {
                 environment.initializeVariable(a.name);
                 environment.useVariable(a.name);
 
-                Types variableType = environment.getVariableType(a.name);
+                Types variableType = normalizeType(environment.getVariableType(a.name));
 
-                if (variableType != valueType) {
+                if (!isError(variableType) && !isError(valueType) && variableType != valueType) {
                     errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
                 }
 
@@ -131,25 +131,39 @@ public class SemanticAnalyzer {
             Types leftType = visitExpression(b.left);
             Types rightType = visitExpression(b.right);
 
+            if (isError(leftType) || isError(rightType)) {
+                return Types.ERROR;
+            }
+
             if (leftType != rightType) {
                 errors.add(String.format("Type Mismatch Error: %s, %s",
                         leftType, rightType));
+
+                return Types.ERROR;
             }
+
+            return leftType;
         } else if (expression instanceof Expression.UnaryExpression) {
             Expression.UnaryExpression u = (Expression.UnaryExpression) expression;
 
             Types type = visitExpression(u.right);
 
+            if (isError(type)) {
+                return Types.ERROR;
+            }
+
             if (type == Types.NUMBER || type == Types.BOOLEAN) {
                 return type;
             } else {
-                return null;
+                errors.add(String.format("Invalid operand type for unary operator '%s': %s", u.operator, type));
+
+                return Types.ERROR;
             }
         } else {
             errors.add(String.format("Unsupported expression type: %s", expression.getClass().getSimpleName()));
         }
 
-        return null;
+        return Types.ERROR;
     }
 
     private Types getTypeFromExpressionInstance(Expression expression) {
@@ -161,6 +175,14 @@ public class SemanticAnalyzer {
             return Types.BOOLEAN;
         }
 
-        return null;
+        return Types.ERROR;
+    }
+
+    private Types normalizeType(Types type) {
+        return type == null ? Types.ERROR : type;
+    }
+
+    private boolean isError(Types type) {
+        return type == Types.ERROR;
     }
 }
