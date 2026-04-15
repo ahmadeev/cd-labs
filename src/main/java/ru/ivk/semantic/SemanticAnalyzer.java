@@ -27,14 +27,14 @@ public class SemanticAnalyzer {
         if (statement instanceof Statement.VarStatement) {
             Statement.VarStatement varStatement = (Statement.VarStatement) statement;
 
-            Types variableType = normalizeType(varStatement.type);
+            Types variableType = Types.orError(varStatement.type);
             Types valueType = variableType;
 
             if (varStatement.initializer != null) {
                 valueType = visitExpression(varStatement.initializer);
             }
 
-            if (!isError(variableType) && !isError(valueType) && variableType != valueType) {
+            if (!variableType.isError() && !valueType.isError() && variableType != valueType) {
                 errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
             }
 
@@ -102,7 +102,7 @@ public class SemanticAnalyzer {
             } else {
                 environment.useVariable(v.name);
 
-                return normalizeType(environment.getVariableType(v.name));
+                return Types.orError(environment.getVariableType(v.name));
             }
         } else if (expression instanceof Expression.AssignExpression) {
             Expression.AssignExpression a = (Expression.AssignExpression) expression;
@@ -117,9 +117,9 @@ public class SemanticAnalyzer {
                 environment.initializeVariable(a.name);
                 environment.useVariable(a.name);
 
-                Types variableType = normalizeType(environment.getVariableType(a.name));
+                Types variableType = Types.orError(environment.getVariableType(a.name));
 
-                if (!isError(variableType) && !isError(valueType) && variableType != valueType) {
+                if (!variableType.isError() && !valueType.isError() && variableType != valueType) {
                     errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
                 }
 
@@ -131,7 +131,7 @@ public class SemanticAnalyzer {
             Types leftType = visitExpression(b.left);
             Types rightType = visitExpression(b.right);
 
-            if (isError(leftType) || isError(rightType)) {
+            if (leftType.isError() || rightType.isError()) {
                 return Types.ERROR;
             }
 
@@ -148,7 +148,7 @@ public class SemanticAnalyzer {
 
             Types type = visitExpression(u.right);
 
-            if (isError(type)) {
+            if (type.isError()) {
                 return Types.ERROR;
             }
 
@@ -176,13 +176,5 @@ public class SemanticAnalyzer {
         }
 
         return Types.ERROR;
-    }
-
-    private Types normalizeType(Types type) {
-        return type == null ? Types.ERROR : type;
-    }
-
-    private boolean isError(Types type) {
-        return type == Types.ERROR;
     }
 }

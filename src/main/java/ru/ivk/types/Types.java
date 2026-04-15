@@ -4,5 +4,13 @@ public enum Types {
     NUMBER,
     STRING,
     BOOLEAN,
-    ERROR,
+    ERROR;
+
+    public boolean isError() {
+        return this == ERROR;
+    }
+
+    public static Types orError(Types type) {
+        return type == null ? ERROR : type;
+    }
 }
