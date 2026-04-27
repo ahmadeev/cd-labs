@@ -1,8 +1,12 @@
 package ru.ivk.parser;
 
+import lombok.Getter;
 import ru.ivk.lexer.Token;
 import ru.ivk.lexer.TokenType;
+import ru.ivk.parser.ast.CallExpression;
 import ru.ivk.parser.ast.Expression;
+import ru.ivk.parser.ast.FunctionStatement;
+import ru.ivk.parser.ast.ReturnStatement;
 import ru.ivk.parser.ast.Statement;
 import ru.ivk.types.Types;
 
@@ -10,8 +14,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Parser {
+    private static class ParseException extends RuntimeException {
+    }
+
     private final List<Token> tokens;
     private int position;
+    @Getter
+    private final List<String> errors = new ArrayList<>();
 
     public Parser(List<Token> tokens) {
         this.tokens = tokens;
@@ -22,7 +31,11 @@ public class Parser {
         List<Statement> statements = new ArrayList<>();
 
         while (!isAtEnd()) {
-            statements.add(parseDeclaration());
+            try {
+                statements.add(parseDeclaration());
+            } catch (ParseException ex) {
+                synchronize();
+            }
         }
 
         return statements;
@@ -31,11 +44,35 @@ public class Parser {
     private Statement parseDeclaration() {
         TokenType tokenType = peek().type;
 
+        if (match(TokenType.FUNC)) {
+            return parseFunction();
+        }
+
         if (match(TokenType.VAR, TokenType.T_NUMBER, TokenType.T_BOOLEAN, TokenType.T_STRING)) {
             return parseVarDeclaration(tokenType);
         }
 
         return parseStatement();
+    }
+
+    private Statement parseFunction() {
+        Token keyword = previous();
+        Token name = consume(TokenType.ID, "Expected function name.");
+
+        consume(TokenType.LPAREN, "Expected '(' after function name.");
+        List<String> parameters = new ArrayList<>();
+        if (!check(TokenType.RPAREN)) {
+            do {
+                Token parameter = consume(TokenType.ID, "Expected parameter name.");
+                parameters.add(parameter.value);
+            } while (match(TokenType.COMMA));
+        }
+
+        consume(TokenType.RPAREN, "Expected ')' after function parameters.");
+        consume(TokenType.LBRACE, "Expected '{' before function body.");
+
+        Statement.BlockStatement body = new Statement.BlockStatement(parseBlock());
+        return new FunctionStatement(name.value, parameters, body, keyword.line, keyword.column);
     }
 
     private Statement parseStatement() {
@@ -49,6 +86,10 @@ public class Parser {
 
         if (match(TokenType.PRINT)) {
             return parsePrintStatement();
+        }
+
+        if (match(TokenType.RETURN)) {
+            return parseReturnStatement();
         }
 
         if (match(TokenType.LBRACE)) {
@@ -66,13 +107,8 @@ public class Parser {
         if (match(TokenType.EQ)) {
             initializer = parseExpression();
         } else if (variableType == TokenType.VAR) {
-            throw new RuntimeException(
-                    String.format(
-                            "[Parser Error] Line %d, Col %d: Variable declared with 'var' must have an initializer.",
-                            declarationToken.line,
-                            declarationToken.column
-                    )
-            );
+            error(declarationToken, "Variable declared with 'var' must have an initializer.");
+            throw new ParseException();
         }
 
         consume(TokenType.SEMICOLON, "Expected ';' after variable declaration.");
@@ -114,6 +150,18 @@ public class Parser {
         return new Statement.PrintStatement(value);
     }
 
+    private Statement parseReturnStatement() {
+        Token keyword = previous();
+        Expression value = null;
+
+        if (!check(TokenType.SEMICOLON)) {
+            value = parseExpression();
+        }
+
+        consume(TokenType.SEMICOLON, "Expected ';' after return statement.");
+        return new ReturnStatement(value, keyword.line, keyword.column);
+    }
+
     private Statement parseExpressionStatement() {
         Expression expr = parseExpression();
         consume(TokenType.SEMICOLON, "Expected ';' after expression.");
@@ -150,12 +198,8 @@ public class Parser {
                 return new Expression.AssignExpression(((Expression.VariableExpression) expr).name, value);
             }
 
-            throw new RuntimeException(
-                    String.format(
-                            "[Parser Error] Line %d: Invalid assignment target.",
-                            equals.line
-                    )
-            );
+            error(equals, "Invalid assignment target.");
+            throw new ParseException();
         }
 
         return expr;
@@ -246,7 +290,36 @@ public class Parser {
             return new Expression.UnaryExpression(op, right);
         }
 
-        return parsePrimary();
+        return parseCall();
+    }
+
+    private Expression parseCall() {
+        Expression expr = parsePrimary();
+
+        while (true) {
+            if (match(TokenType.LPAREN)) {
+                List<Expression> arguments = new ArrayList<>();
+                if (!check(TokenType.RPAREN)) {
+                    do {
+                        arguments.add(parseExpression());
+                    } while (match(TokenType.COMMA));
+                }
+
+                Token paren = consume(TokenType.RPAREN, "Expected ')' after arguments.");
+
+                if (expr instanceof Expression.VariableExpression) {
+                    Expression.VariableExpression variableExpression = (Expression.VariableExpression) expr;
+                    expr = new CallExpression(variableExpression.name, arguments, paren.line, paren.column);
+                } else {
+                    error(paren, "Expected function name before '('.");
+                    throw new ParseException();
+                }
+            } else {
+                break;
+            }
+        }
+
+        return expr;
     }
 
     // 9. Примитивы (Числа, Переменные, Скобки) - наивысший приоритет
@@ -280,13 +353,8 @@ public class Parser {
 
         Token token = peek();
 
-        throw new RuntimeException(
-                String.format(
-                        "[Parser Error] Line %d, Col %d: Expected expression.",
-                        token.line,
-                        token.column
-                )
-        );
+        error(token, "Expected expression.");
+        throw new ParseException();
     }
 
     private boolean match(TokenType... types) {
@@ -336,7 +404,12 @@ public class Parser {
 
         Token token = peek();
 
-        throw new RuntimeException(
+        error(token, message);
+        throw new ParseException();
+    }
+
+    private void error(Token token, String message) {
+        errors.add(
                 String.format(
                         "[Parser Error] Line %d, Col %d: %s",
                         token.line,
@@ -344,6 +417,31 @@ public class Parser {
                         message
                 )
         );
+    }
+
+    private void synchronize() {
+        advance();
+
+        while (!isAtEnd()) {
+            if (previous().type == TokenType.SEMICOLON) {
+                return;
+            }
+
+            switch (peek().type) {
+                case FUNC:
+                case VAR:
+                case T_NUMBER:
+                case T_STRING:
+                case T_BOOLEAN:
+                case PRINT:
+                case IF:
+                case WHILE:
+                case RETURN:
+                    return;
+            }
+
+            advance();
+        }
     }
 
     public Types getTypeFromTokenType(TokenType tokenType) {

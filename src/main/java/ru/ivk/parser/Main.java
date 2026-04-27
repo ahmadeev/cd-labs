@@ -9,7 +9,8 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        String codeExample = "var x = true;"; // var x = 123; print x + 5; // String x; Number y; Boolean z;
+//        String codeExample = "var x = true;"; // var x = 123; print x + 5; // String x; Number y; Boolean z;
+        String codeExample = "Boolean is = true; fun meow() { return a + b; }";
 
         System.out.println(codeExample);
 
