@@ -186,7 +186,11 @@ public class SemanticAnalyzer {
 
                 DataType variableType = DataType.orError(environment.getVariableType(a.name));
 
-                if (!variableType.isError() && !valueType.isError() && variableType != valueType) {
+                if (!variableType.isError()
+                        && !valueType.isError()
+                        && !variableType.isUnknown()
+                        && !valueType.isUnknown()
+                        && variableType != valueType) {
                     errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
                 }
 
@@ -251,7 +255,10 @@ public class SemanticAnalyzer {
 
         DataType declaredType = DataType.orError(varStatement.type);
 
-        if (!initializerType.isError() && initializerType != declaredType) {
+        if (!initializerType.isError()
+                && !initializerType.isUnknown()
+                && !declaredType.isUnknown()
+                && initializerType != declaredType) {
             errors.add(String.format("Type mismatch in assignment: %s = %s.%n", declaredType, initializerType));
         }
 
@@ -261,6 +268,10 @@ public class SemanticAnalyzer {
     private DataType resolveBinaryExpressionType(TokenType operator, DataType leftType, DataType rightType) {
         if (leftType.isError() || rightType.isError()) {
             return DataType.ERROR;
+        }
+
+        if (leftType.isUnknown() || rightType.isUnknown()) {
+            return DataType.UNKNOWN;
         }
 
         switch (operator) {
@@ -290,6 +301,10 @@ public class SemanticAnalyzer {
     private DataType resolveUnaryExpressionType(TokenType operator, DataType operandType) {
         if (operandType.isError()) {
             return DataType.ERROR;
+        }
+
+        if (operandType.isUnknown()) {
+            return DataType.UNKNOWN;
         }
 
         switch (operator) {
@@ -396,7 +411,7 @@ public class SemanticAnalyzer {
     }
 
     private void validateConditionType(DataType conditionType, Statement statement) {
-        if (conditionType.isError()) {
+        if (conditionType.isError() || conditionType.isUnknown()) {
             return;
         }
 
