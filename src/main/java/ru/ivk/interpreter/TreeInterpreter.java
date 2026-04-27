@@ -1,22 +1,22 @@
 package ru.ivk.interpreter;
 
 import ru.ivk.lexer.TokenType;
-import ru.ivk.parser.ast.Expression;
-import ru.ivk.parser.ast.Expression.AssignExpression;
-import ru.ivk.parser.ast.Expression.BinaryExpression;
-import ru.ivk.parser.ast.Expression.NumberExpression;
-import ru.ivk.parser.ast.Expression.StringExpression;
-import ru.ivk.parser.ast.Expression.UnaryExpression;
-import ru.ivk.parser.ast.Expression.VariableExpression;
-import ru.ivk.parser.ast.Statement;
-import ru.ivk.parser.ast.Statement.BlockStatement;
-import ru.ivk.parser.ast.Statement.ExpressionStatement;
-import ru.ivk.parser.ast.Statement.IfStatement;
-import ru.ivk.parser.ast.Statement.PrintStatement;
-import ru.ivk.parser.ast.Statement.VarStatement;
-import ru.ivk.parser.ast.Statement.WhileStatement;
+import ru.ivk.parser.ast.*;
+import ru.ivk.parser.ast.Expression.*;
+import ru.ivk.parser.ast.Statement.*;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class TreeInterpreter {
+    private static class ReturnException extends RuntimeException {
+        private final Object value;
+
+        public ReturnException(Object value) {
+            this.value = value;
+        }
+    }
+
     private RuntimeEnvironment environment = new RuntimeEnvironment();
 
     public void interpret(Iterable<Statement> statements) {
@@ -69,6 +69,16 @@ public class TreeInterpreter {
             while (isTruthy(evaluate(w.condition))) {
                 execute(w.body);
             }
+        } else if (stmt instanceof FunctionStatement) {
+            FunctionStatement f = (FunctionStatement) stmt;
+            environment.defineFunction(f.name, f);
+        } else if (stmt instanceof ReturnStatement) {
+            ReturnStatement r = (ReturnStatement) stmt;
+            Object returnValue = null;
+            if (r.value != null) {
+                returnValue = evaluate(r.value);
+            }
+            throw new ReturnException(returnValue);
         } else {
             throw new RuntimeException("Неизвестная инструкция: " + stmt.getClass().getSimpleName());
         }
@@ -160,6 +170,35 @@ public class TreeInterpreter {
             return rightVal;
         }
 
+        if (expr instanceof CallExpression) {
+            CallExpression call = (CallExpression) expr;
+            FunctionStatement functionDecl = environment.getFunction(call.calleeName);
+            List<Object> args = new ArrayList<>();
+            for (Expression argExpr : call.arguments) {
+                args.add(evaluate(argExpr));
+            }
+
+            RuntimeEnvironment callEnv = new RuntimeEnvironment(environment);
+            for (int i = 0; i < functionDecl.parameters.size(); i++) {
+                String paramName = functionDecl.parameters.get(i);
+                Object argValue = i < args.size() ? args.get(i) : null;
+                callEnv.define(paramName, argValue);
+            }
+
+            RuntimeEnvironment previousEnv = environment;
+            environment = callEnv;
+            try {
+                for (Statement stmt : functionDecl.body.statements) {
+                    execute(stmt);
+                }
+            } catch (ReturnException ret) {
+                return ret.value;
+            } finally {
+                environment = previousEnv;
+            }
+
+            return null;
+        }
         throw new RuntimeException("Неизвестное выражение: " + expr.getClass().getSimpleName());
     }
 
