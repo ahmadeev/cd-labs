@@ -1,0 +1,48 @@
+package ru.ivk.semantic;
+
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import ru.ivk.lexer.Lexer;
+import ru.ivk.parser.Parser;
+import ru.ivk.parser.ast.Statement;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@Order(3)
+public class SemanticModuleChecksTest {
+    @Test
+    void reportsInvalidBinaryExpressionTypes() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var x = (1 + true) * (false - \"x\");");
+
+        assertFalse(semanticAnalyzer.getErrors().isEmpty());
+    }
+
+    @Test
+    void allowsFunctionParametersWithUnknownType() {
+        SemanticAnalyzer semanticAnalyzer = analyze("Boolean is = true; fun meow(x, y) { return x + y; }");
+
+        assertTrue(semanticAnalyzer.getErrors().isEmpty());
+    }
+
+    @Test
+    void reportsUnusedVariableWarning() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var x = 0;");
+
+        assertTrue(semanticAnalyzer.getErrors().isEmpty());
+        assertFalse(semanticAnalyzer.getWarnings().isEmpty());
+    }
+
+    private SemanticAnalyzer analyze(String code) {
+        Parser parser = new Parser(new Lexer(code).tokenize());
+        List<Statement> ast = parser.parse();
+        assertTrue(parser.getErrors().isEmpty());
+
+        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer();
+        semanticAnalyzer.analyze(ast);
+
+        return semanticAnalyzer;
+    }
+}
