@@ -22,7 +22,9 @@ public class Lexer {
             entry("else",TokenType.ELSE),
             entry("while",TokenType.WHILE),
             entry("true",TokenType.TRUE),
-            entry("false",TokenType.FALSE)
+            entry("false",TokenType.FALSE),
+            entry("fun",TokenType.FUNC),
+            entry("return",TokenType.RETURN)
             );
 
     private static final Map<String, TokenType> OPERATORS = Map.ofEntries(
@@ -45,7 +47,8 @@ public class Lexer {
             entry("{",TokenType.LBRACE),
             entry("}",TokenType.RBRACE),
             entry(";",TokenType.SEMICOLON),
-            entry("\"",TokenType.QUOTE)
+            entry("\"",TokenType.QUOTE),
+            entry(",",TokenType.COMMA)
     );
 
     public Lexer(String input) {

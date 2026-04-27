@@ -16,6 +16,7 @@ public enum TokenType {
     PRINT,
     IF, ELSE,
     WHILE,      // while
+    FUNC, RETURN,
 
     // Operators
     PLUS, MINUS, STAR, SLASH,   // + - * /
@@ -28,6 +29,7 @@ public enum TokenType {
     LBRACE, RBRACE, // { }
     SEMICOLON,      // ;
     QUOTE,          // "
+    COMMA,          // ,
 
     EOF
 }
