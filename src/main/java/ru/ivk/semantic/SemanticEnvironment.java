@@ -1,8 +1,5 @@
 package ru.ivk.semantic;
 
-import lombok.Setter;
-import ru.ivk.types.Types;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,22 +14,11 @@ public class SemanticEnvironment {
         this.variables = new HashMap<>();
     }
 
-    @Setter
-    public static class VariableInfo {
-        public Types type;
-        public boolean isDefined;
-        public boolean isUsed;
-        public boolean isInitialized;
-
-        public VariableInfo() {
-            this.type = null;
-            this.isDefined = false;
-            this.isUsed = false;
-            this.isInitialized = false;
-        }
+    public VariableInfo getVariable(String name) {
+        return variables.get(name);
     }
 
-    public Types getVariableType(String variableName) {
+    public DataType getVariableType(String variableName) {
         VariableInfo variableInfo = resolveVariableInfo(variableName);
 
         if (variableInfo == null) {
@@ -42,7 +28,23 @@ public class SemanticEnvironment {
         return variableInfo.type;
     }
 
-    public boolean defineVariable(String name, Types type) {
+    public boolean defineFunction(String name, int arity) {
+        if (variables.containsKey(name)) {
+            return false;
+        }
+
+        variables.put(name, new VariableInfo(
+                DataType.FUNCTION,
+                true,
+                true,
+                true,
+                arity
+        ));
+
+        return true;
+    }
+
+    public boolean defineVariable(String name, DataType type) {
         if (variables.containsKey(name)) {
             return false;
         }

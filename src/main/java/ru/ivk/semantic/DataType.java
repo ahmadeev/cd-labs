@@ -1,16 +1,18 @@
-package ru.ivk.types;
+package ru.ivk.semantic;
 
-public enum Types {
+public enum DataType {
     NUMBER,
     STRING,
     BOOLEAN,
+    FUNCTION,
+    UNKNOWN,
     ERROR;
 
     public boolean isError() {
         return this == ERROR;
     }
 
-    public static Types orError(Types type) {
+    public static DataType orError(DataType type) {
         return type == null ? ERROR : type;
     }
 }

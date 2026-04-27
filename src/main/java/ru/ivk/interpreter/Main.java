@@ -14,7 +14,8 @@ public class Main {
                 "var x = 123; print x + 5;",
                 "var x = \"result: \"; var y = 10; print x + y;",
                 "var x = 0; while (x < 3) { print x; x = x + 1; }",
-                "var x = 10; if (x > 5) { print \"big\"; } else { print \"small\"; }"
+                "var x = 10; if (x > 5) { print \"big\"; } else { print \"small\"; }",
+                "fun add(x, y) { return x + y; } print add(5, 10);"
         };
 
         for (String codeExample : codeExamples) {

@@ -8,7 +8,7 @@ import ru.ivk.parser.ast.Expression;
 import ru.ivk.parser.ast.FunctionStatement;
 import ru.ivk.parser.ast.ReturnStatement;
 import ru.ivk.parser.ast.Statement;
-import ru.ivk.types.Types;
+import ru.ivk.semantic.DataType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -113,7 +113,7 @@ public class Parser {
 
         consume(TokenType.SEMICOLON, "Expected ';' after variable declaration.");
 
-        Types type = getTypeFromTokenType(variableType);
+        DataType type = getTypeFromTokenType(variableType);
 
         return new Statement.VarStatement(type, name.value, initializer);
     }
@@ -444,14 +444,14 @@ public class Parser {
         }
     }
 
-    public Types getTypeFromTokenType(TokenType tokenType) {
+    public DataType getTypeFromTokenType(TokenType tokenType) {
         switch (tokenType) {
             case T_NUMBER:
-                return Types.NUMBER;
+                return DataType.NUMBER;
             case T_STRING:
-                return Types.STRING;
+                return DataType.STRING;
             case T_BOOLEAN:
-                return Types.BOOLEAN;
+                return DataType.BOOLEAN;
             default:
                 return null;
         }

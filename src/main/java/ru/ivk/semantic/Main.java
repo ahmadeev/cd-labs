@@ -26,6 +26,7 @@ public class Main {
                 "var x = (1 + true) * (false - \"x\");",
                 "Boolean x = true; Number y = 1; var z = x + y;",
                 "var x = 0;",
+                "Boolean is = true; fun meow(x, y) { return x + y; }",
 //                "Boolean x = 1;"
         };
 
