@@ -63,6 +63,27 @@ public class SemanticModuleChecksTest {
         assertFalse(semanticAnalyzer.getErrors().isEmpty());
     }
 
+    @Test
+    void allowsArrayIndexRead() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var arr = [1, 2, 3]; var item = arr[0];");
+
+        assertTrue(semanticAnalyzer.getErrors().isEmpty());
+    }
+
+    @Test
+    void reportsIndexingNonArray() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var x = 1; var item = x[0];");
+
+        assertFalse(semanticAnalyzer.getErrors().isEmpty());
+    }
+
+    @Test
+    void reportsArrayIndexWithNonNumberType() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var arr = [1, 2, 3]; var item = arr[\"0\"];");
+
+        assertFalse(semanticAnalyzer.getErrors().isEmpty());
+    }
+
     private SemanticAnalyzer analyze(String code) {
         Parser parser = new Parser(new Lexer(code).tokenize());
         List<Statement> ast = parser.parse();

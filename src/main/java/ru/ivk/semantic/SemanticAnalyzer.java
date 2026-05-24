@@ -198,6 +198,8 @@ public class SemanticAnalyzer {
             }
         } else if (expression instanceof Expression.ArrayExpression) {
             return analyzeArrayExpression((Expression.ArrayExpression) expression, null);
+        } else if (expression instanceof Expression.IndexExpression) {
+            return analyzeIndexExpression((Expression.IndexExpression) expression);
         } else if (expression instanceof Expression.BinaryExpression) {
             Expression.BinaryExpression b = (Expression.BinaryExpression) expression;
 
@@ -220,6 +222,29 @@ public class SemanticAnalyzer {
         }
 
         return SemanticType.ERROR;
+    }
+
+    private SemanticType analyzeIndexExpression(Expression.IndexExpression expression) {
+        SemanticType targetType = visitExpression(expression.target);
+        SemanticType indexType = visitExpression(expression.index);
+
+        validateArrayIndexType(indexType);
+
+        if (targetType.isError()) {
+            return SemanticType.ERROR;
+        }
+
+        if (targetType.isUnknown()) {
+            return SemanticType.UNKNOWN;
+        }
+
+        if (!targetType.isArray()) {
+            errors.add(String.format("Only arrays can be indexed, got %s.", targetType));
+
+            return SemanticType.ERROR;
+        }
+
+        return targetType.getElementType();
     }
 
     private SemanticType getTypeFromExpressionInstance(Expression expression) {
