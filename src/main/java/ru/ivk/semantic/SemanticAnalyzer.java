@@ -424,6 +424,16 @@ public class SemanticAnalyzer {
         }
     }
 
+    private void validateArrayIndexType(SemanticType indexType) {
+        if (indexType.isError() || indexType.isUnknown()) {
+            return;
+        }
+
+        if (!indexType.is(DataType.NUMBER)) {
+            errors.add(String.format("Array index must have type NUMBER, got %s.", indexType));
+        }
+    }
+
     private String getStatementName(Statement statement) {
         if (statement instanceof Statement.IfStatement) {
             return "if";

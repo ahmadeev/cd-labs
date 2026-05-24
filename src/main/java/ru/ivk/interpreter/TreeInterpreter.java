@@ -219,4 +219,24 @@ public class TreeInterpreter {
     private String toRuntimeString(Object value) {
         return value == null ? "" : value.toString();
     }
+
+    private int resolveArrayIndex(Object indexValue, int arraySize) {
+        if (!(indexValue instanceof Double)) {
+            throw new RuntimeException("Индекс массива должен быть числом.");
+        }
+
+        double number = (Double) indexValue;
+
+        if (number % 1 != 0) {
+            throw new RuntimeException("Индекс массива должен быть целым числом.");
+        }
+
+        int index = (int) number;
+
+        if (index < 0 || index >= arraySize) {
+            throw new RuntimeException("Индекс массива выходит за границы.");
+        }
+
+        return index;
+    }
 }
