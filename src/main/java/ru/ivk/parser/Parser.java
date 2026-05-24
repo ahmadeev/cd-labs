@@ -327,6 +327,11 @@ public class Parser {
                     error(paren, "Expected function name before '('.");
                     throw new ParseException();
                 }
+            } else if (match(TokenType.LBRACKET)) {
+                Expression index = parseExpression();
+                consume(TokenType.RBRACKET, "Expected ']' after array index.");
+
+                expr = new Expression.IndexExpression(expr, index);
             } else {
                 break;
             }

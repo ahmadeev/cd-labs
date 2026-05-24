@@ -67,4 +67,42 @@ public class ParserModuleChecksTest {
         Expression.ArrayExpression array = assertInstanceOf(Expression.ArrayExpression.class, variable.initializer);
         assertEquals(2, array.elements.size());
     }
+
+    @Test
+    void parsesArrayIndexExpression() {
+        Parser parser = new Parser(new Lexer("var item = arr[0];").tokenize());
+
+        List<Statement> ast = parser.parse();
+
+        assertTrue(parser.getErrors().isEmpty());
+        assertEquals(1, ast.size());
+
+        Statement.VarStatement variable = assertInstanceOf(Statement.VarStatement.class, ast.get(0));
+        Expression.IndexExpression indexExpression = assertInstanceOf(
+                Expression.IndexExpression.class,
+                variable.initializer
+        );
+
+        assertInstanceOf(Expression.VariableExpression.class, indexExpression.target);
+        assertInstanceOf(Expression.NumberExpression.class, indexExpression.index);
+    }
+
+    @Test
+    void parsesArrayLiteralIndexExpression() {
+        Parser parser = new Parser(new Lexer("var item = [1, 2][0];").tokenize());
+
+        List<Statement> ast = parser.parse();
+
+        assertTrue(parser.getErrors().isEmpty());
+        assertEquals(1, ast.size());
+
+        Statement.VarStatement variable = assertInstanceOf(Statement.VarStatement.class, ast.get(0));
+        Expression.IndexExpression indexExpression = assertInstanceOf(
+                Expression.IndexExpression.class,
+                variable.initializer
+        );
+
+        assertInstanceOf(Expression.ArrayExpression.class, indexExpression.target);
+        assertInstanceOf(Expression.NumberExpression.class, indexExpression.index);
+    }
 }
