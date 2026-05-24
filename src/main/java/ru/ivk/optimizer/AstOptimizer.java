@@ -93,7 +93,7 @@ public class AstOptimizer {
 
     private Statement optimizeVarStatement(Statement.VarStatement statement) {
         return new Statement.VarStatement(
-                statement.type,
+                statement.semanticType,
                 statement.name,
                 optimizeExpression(statement.initializer)
         );

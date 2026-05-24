@@ -2,6 +2,7 @@ package ru.ivk.parser.ast;
 
 import lombok.Getter;
 import ru.ivk.semantic.DataType;
+import ru.ivk.semantic.SemanticType;
 
 import java.util.List;
 
@@ -53,11 +54,17 @@ public class Statement {
     @Getter
     public static class VarStatement extends Statement {
         public DataType type;
+        public SemanticType semanticType;
         public String name;
         public Expression initializer; // Может быть null, если разрешено писать просто "var x;"
 
         public VarStatement(DataType type, String name, Expression initializer) {
-            this.type = type;
+            this(type == null ? null : SemanticType.fromDataType(type), name, initializer);
+        }
+
+        public VarStatement(SemanticType semanticType, String name, Expression initializer) {
+            this.semanticType = semanticType;
+            this.type = semanticType == null ? null : semanticType.getBaseType();
             this.name = name;
             this.initializer = initializer;
         }

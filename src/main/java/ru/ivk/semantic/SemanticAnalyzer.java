@@ -249,11 +249,11 @@ public class SemanticAnalyzer {
     }
 
     private SemanticType resolveDeclaredVariableType(Statement.VarStatement varStatement, SemanticType initializerType) {
-        if (varStatement.type == null) {
+        if (varStatement.semanticType == null) {
             return initializerType;
         }
 
-        SemanticType declaredType = SemanticType.fromDataType(varStatement.type);
+        SemanticType declaredType = SemanticType.orError(varStatement.semanticType);
 
         if (!initializerType.isError()
                 && !initializerType.isUnknown()

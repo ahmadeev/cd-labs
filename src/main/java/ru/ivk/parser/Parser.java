@@ -9,6 +9,7 @@ import ru.ivk.parser.ast.FunctionStatement;
 import ru.ivk.parser.ast.ReturnStatement;
 import ru.ivk.parser.ast.Statement;
 import ru.ivk.semantic.DataType;
+import ru.ivk.semantic.SemanticType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -104,6 +105,15 @@ public class Parser {
 
     private Statement parseVarDeclaration(TokenType variableType) {
         Token declarationToken = previous();
+        SemanticType declaredType = variableType == TokenType.VAR
+                ? null
+                : getSemanticTypeFromTokenType(variableType);
+
+        if (variableType != TokenType.VAR && match(TokenType.LBRACKET)) {
+            consume(TokenType.RBRACKET, "Expected ']' after array type.");
+            declaredType = SemanticType.arrayOf(declaredType);
+        }
+
         Token name = consume(TokenType.ID, "Expected variable name.");
         Expression initializer = null;
 
@@ -116,9 +126,7 @@ public class Parser {
 
         consume(TokenType.SEMICOLON, "Expected ';' after variable declaration.");
 
-        DataType type = getTypeFromTokenType(variableType);
-
-        return new Statement.VarStatement(type, name.value, initializer);
+        return new Statement.VarStatement(declaredType, name.value, initializer);
     }
 
     private Statement parseIfStatement() {
@@ -356,6 +364,10 @@ public class Parser {
             return expr;
         }
 
+        if (match(TokenType.LBRACKET)) {
+            return parseArrayExpression();
+        }
+
         Token token = peek();
 
         error(token, "Expected expression.");
@@ -461,5 +473,23 @@ public class Parser {
             default:
                 return null;
         }
+    }
+
+    public SemanticType getSemanticTypeFromTokenType(TokenType tokenType) {
+        return SemanticType.fromDataType(getTypeFromTokenType(tokenType));
+    }
+
+    private Expression parseArrayExpression() {
+        List<Expression> elements = new ArrayList<>();
+
+        if (!check(TokenType.RBRACKET)) {
+            do {
+                elements.add(parseExpression());
+            } while (match(TokenType.COMMA));
+        }
+
+        consume(TokenType.RBRACKET, "Expected ']' after array elements.");
+
+        return new Expression.ArrayExpression(elements);
     }
 }

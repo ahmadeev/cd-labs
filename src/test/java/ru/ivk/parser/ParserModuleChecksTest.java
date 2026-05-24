@@ -4,12 +4,15 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import ru.ivk.lexer.Lexer;
 import ru.ivk.parser.ast.FunctionStatement;
+import ru.ivk.parser.ast.Expression;
 import ru.ivk.parser.ast.Statement;
+import ru.ivk.semantic.DataType;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Order(2)
@@ -28,5 +31,40 @@ public class ParserModuleChecksTest {
         assertEquals("meow", function.name);
         assertEquals(List.of("x", "y"), function.parameters);
         assertEquals(1, function.body.statements.size());
+    }
+
+    @Test
+    void parsesTypedArrayDeclaration() {
+        Parser parser = new Parser(new Lexer("Number[] arr = [1, 2, 3];").tokenize());
+
+        List<Statement> ast = parser.parse();
+
+        assertTrue(parser.getErrors().isEmpty());
+        assertEquals(1, ast.size());
+
+        Statement.VarStatement variable = assertInstanceOf(Statement.VarStatement.class, ast.get(0));
+        assertEquals("arr", variable.name);
+        assertTrue(variable.semanticType.isArray());
+        assertEquals(DataType.NUMBER, variable.semanticType.getElementType().getBaseType());
+
+        Expression.ArrayExpression array = assertInstanceOf(Expression.ArrayExpression.class, variable.initializer);
+        assertEquals(3, array.elements.size());
+    }
+
+    @Test
+    void parsesVarArrayDeclaration() {
+        Parser parser = new Parser(new Lexer("var arr = [true, false];").tokenize());
+
+        List<Statement> ast = parser.parse();
+
+        assertTrue(parser.getErrors().isEmpty());
+        assertEquals(1, ast.size());
+
+        Statement.VarStatement variable = assertInstanceOf(Statement.VarStatement.class, ast.get(0));
+        assertEquals("arr", variable.name);
+        assertNull(variable.semanticType);
+
+        Expression.ArrayExpression array = assertInstanceOf(Expression.ArrayExpression.class, variable.initializer);
+        assertEquals(2, array.elements.size());
     }
 }
