@@ -6,6 +6,7 @@ import org.junit.platform.suite.api.SelectClasses;
 import org.junit.platform.suite.api.Suite;
 import ru.ivk.interpreter.InterpreterModuleChecksTest;
 import ru.ivk.lexer.LexerModuleChecksTest;
+import ru.ivk.optimizer.OptimizerModuleChecksTest;
 import ru.ivk.parser.ParserModuleChecksTest;
 import ru.ivk.semantic.SemanticModuleChecksTest;
 
@@ -15,6 +16,7 @@ import ru.ivk.semantic.SemanticModuleChecksTest;
         LexerModuleChecksTest.class,
         ParserModuleChecksTest.class,
         SemanticModuleChecksTest.class,
+        OptimizerModuleChecksTest.class,
         InterpreterModuleChecksTest.class
 })
 public class AllModulesTest {
