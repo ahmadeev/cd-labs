@@ -103,6 +103,16 @@ public class TreeInterpreter {
             environment.assign(a.name, val);
             return val;
         }
+        if (expr instanceof ArrayExpression) {
+            ArrayExpression array = (ArrayExpression) expr;
+            List<Object> values = new ArrayList<>();
+
+            for (Expression element : array.elements) {
+                values.add(evaluate(element));
+            }
+
+            return values;
+        }
         if (expr instanceof BinaryExpression) {
             BinaryExpression b = (BinaryExpression) expr;
             // Ленивые вычисления для && и ||

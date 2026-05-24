@@ -38,6 +38,11 @@ public class InterpreterModuleChecksTest {
         interpret("fun add(x, y) { return x + y; } print add(5, 10);");
     }
 
+    @Test
+    void interpretsArrayLiteralProgram() {
+        interpret("Number[] arr = [1, 2, 3]; print arr;");
+    }
+
     private void interpret(String code) {
         Parser parser = new Parser(new Lexer(code).tokenize());
         List<Statement> ast = parser.parse();
