@@ -28,6 +28,16 @@ public class SemanticEnvironment {
         return variableInfo.type;
     }
 
+    public SemanticType getVariableSemanticType(String variableName) {
+        VariableInfo variableInfo = resolveVariableInfo(variableName);
+
+        if (variableInfo == null) {
+            return null;
+        }
+
+        return variableInfo.semanticType;
+    }
+
     public boolean defineFunction(String name, int arity) {
         if (variables.containsKey(name)) {
             return false;
@@ -45,6 +55,10 @@ public class SemanticEnvironment {
     }
 
     public boolean defineVariable(String name, DataType type) {
+        return defineVariable(name, SemanticType.fromDataType(type));
+    }
+
+    public boolean defineVariable(String name, SemanticType type) {
         if (variables.containsKey(name)) {
             return false;
         }
@@ -52,7 +66,7 @@ public class SemanticEnvironment {
         VariableInfo info = new VariableInfo();
 
         info.setDefined(true);
-        info.setType(type);
+        info.setSemanticType(type);
 
         variables.put(name, info);
 

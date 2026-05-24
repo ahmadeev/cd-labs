@@ -50,7 +50,7 @@ public class SemanticAnalyzer {
         } else if (statement instanceof Statement.IfStatement) {
             Statement.IfStatement ifStatement = (Statement.IfStatement) statement;
 
-            DataType conditionType = visitExpression(ifStatement.condition);
+            SemanticType conditionType = visitExpression(ifStatement.condition);
             validateConditionType(conditionType, statement);
             visitStatement(ifStatement.thenBranch);
 
@@ -60,7 +60,7 @@ public class SemanticAnalyzer {
         } else if (statement instanceof Statement.WhileStatement) {
             Statement.WhileStatement whileStatement = (Statement.WhileStatement) statement;
 
-            DataType conditionType = visitExpression(whileStatement.condition);
+            SemanticType conditionType = visitExpression(whileStatement.condition);
             validateConditionType(conditionType, statement);
             visitStatement(whileStatement.body);
         } else if (statement instanceof FunctionStatement) {
@@ -115,11 +115,11 @@ public class SemanticAnalyzer {
         environment = previousEnvironment;
     }
 
-    private DataType analyzeFunctionCallExpression(CallExpression expr)
+    private SemanticType analyzeFunctionCallExpression(CallExpression expr)
     {
         var symbol = environment.getVariable(expr.calleeName);
 
-        if (symbol == null || symbol.type != DataType.FUNCTION)
+        if (symbol == null || !SemanticType.orError(symbol.semanticType).is(DataType.FUNCTION))
         {
             errors.add(String.format(
                     "[%d:%d] Вызов неопределенной функции '%s'.",
@@ -127,7 +127,7 @@ public class SemanticAnalyzer {
                     expr.col,
                     expr.calleeName
             ));
-            return DataType.UNKNOWN;
+            return SemanticType.UNKNOWN;
         }
 
         symbol.isUsed = true; // Снимаем метку "неиспользуемая" для функции
@@ -148,11 +148,11 @@ public class SemanticAnalyzer {
         }
 
         // Для простоты предположим, что все функции возвращают тип Unknown
-        return DataType.UNKNOWN;
+        return SemanticType.UNKNOWN;
     }
 
 
-    public DataType visitExpression(Expression expression) {
+    public SemanticType visitExpression(Expression expression) {
         if (
                 expression instanceof Expression.NumberExpression ||
                 expression instanceof Expression.StringExpression ||
@@ -165,32 +165,32 @@ public class SemanticAnalyzer {
             if (!environment.isVariableDefined(v.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", v.name));
 
-                return DataType.ERROR;
+                return SemanticType.ERROR;
             } else {
                 environment.useVariable(v.name);
 
-                return DataType.orError(environment.getVariableType(v.name));
+                return SemanticType.orError(environment.getVariableSemanticType(v.name));
             }
         } else if (expression instanceof Expression.AssignExpression) {
             Expression.AssignExpression a = (Expression.AssignExpression) expression;
 
-            DataType valueType = visitExpression(a.value);
+            SemanticType valueType = visitExpression(a.value);
 
             if (!environment.isVariableDefined(a.name)) {
                 errors.add(String.format("Variable '%s' is not defined.", a.name));
 
-                return DataType.ERROR;
+                return SemanticType.ERROR;
             } else {
                 environment.initializeVariable(a.name);
                 environment.useVariable(a.name);
 
-                DataType variableType = DataType.orError(environment.getVariableType(a.name));
+                SemanticType variableType = SemanticType.orError(environment.getVariableSemanticType(a.name));
 
                 if (!variableType.isError()
                         && !valueType.isError()
                         && !variableType.isUnknown()
                         && !valueType.isUnknown()
-                        && variableType != valueType) {
+                        && !variableType.equals(valueType)) {
                     errors.add(String.format("Type mismatch in assignment: %s = %s.%n", variableType, valueType));
                 }
 
@@ -199,14 +199,14 @@ public class SemanticAnalyzer {
         } else if (expression instanceof Expression.BinaryExpression) {
             Expression.BinaryExpression b = (Expression.BinaryExpression) expression;
 
-            DataType leftType = visitExpression(b.left);
-            DataType rightType = visitExpression(b.right);
+            SemanticType leftType = visitExpression(b.left);
+            SemanticType rightType = visitExpression(b.right);
 
             return resolveBinaryExpressionType(b.operator, leftType, rightType);
         } else if (expression instanceof Expression.UnaryExpression) {
             Expression.UnaryExpression u = (Expression.UnaryExpression) expression;
 
-            DataType type = visitExpression(u.right);
+            SemanticType type = visitExpression(u.right);
 
             return resolveUnaryExpressionType(u.operator, type);
         } else if (expression instanceof CallExpression) {
@@ -217,26 +217,26 @@ public class SemanticAnalyzer {
             errors.add(String.format("Unsupported expression type: %s", expression.getClass().getSimpleName()));
         }
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
-    private DataType getTypeFromExpressionInstance(Expression expression) {
+    private SemanticType getTypeFromExpressionInstance(Expression expression) {
         if (expression instanceof Expression.NumberExpression) {
-            return DataType.NUMBER;
+            return SemanticType.NUMBER;
         } else if (expression instanceof Expression.StringExpression) {
-            return DataType.STRING;
+            return SemanticType.STRING;
         } else if (expression instanceof Expression.BooleanExpression) {
-            return DataType.BOOLEAN;
+            return SemanticType.BOOLEAN;
         }
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
     private void visitVarStatement(Statement.VarStatement varStatement) {
-        DataType initializerType = varStatement.initializer == null
-                ? DataType.ERROR
+        SemanticType initializerType = varStatement.initializer == null
+                ? SemanticType.ERROR
                 : visitExpression(varStatement.initializer);
-        DataType variableType = resolveDeclaredVariableType(varStatement, initializerType);
+        SemanticType variableType = resolveDeclaredVariableType(varStatement, initializerType);
 
         if (!environment.defineVariable(varStatement.name, variableType)) {
             errors.add(String.format("Variable '%s' is already defined.", varStatement.name));
@@ -248,30 +248,30 @@ public class SemanticAnalyzer {
         }
     }
 
-    private DataType resolveDeclaredVariableType(Statement.VarStatement varStatement, DataType initializerType) {
+    private SemanticType resolveDeclaredVariableType(Statement.VarStatement varStatement, SemanticType initializerType) {
         if (varStatement.type == null) {
             return initializerType;
         }
 
-        DataType declaredType = DataType.orError(varStatement.type);
+        SemanticType declaredType = SemanticType.fromDataType(varStatement.type);
 
         if (!initializerType.isError()
                 && !initializerType.isUnknown()
                 && !declaredType.isUnknown()
-                && initializerType != declaredType) {
+                && !initializerType.equals(declaredType)) {
             errors.add(String.format("Type mismatch in assignment: %s = %s.%n", declaredType, initializerType));
         }
 
         return declaredType;
     }
 
-    private DataType resolveBinaryExpressionType(TokenType operator, DataType leftType, DataType rightType) {
+    private SemanticType resolveBinaryExpressionType(TokenType operator, SemanticType leftType, SemanticType rightType) {
         if (leftType.isError() || rightType.isError()) {
-            return DataType.ERROR;
+            return SemanticType.ERROR;
         }
 
         if (leftType.isUnknown() || rightType.isUnknown()) {
-            return DataType.UNKNOWN;
+            return SemanticType.UNKNOWN;
         }
 
         switch (operator) {
@@ -294,33 +294,33 @@ public class SemanticAnalyzer {
                 return resolveLogicalType(operator, leftType, rightType);
             default:
                 errors.add(String.format("Unsupported binary operator '%s'.", operator));
-                return DataType.ERROR;
+                return SemanticType.ERROR;
         }
     }
 
-    private DataType resolveUnaryExpressionType(TokenType operator, DataType operandType) {
+    private SemanticType resolveUnaryExpressionType(TokenType operator, SemanticType operandType) {
         if (operandType.isError()) {
-            return DataType.ERROR;
+            return SemanticType.ERROR;
         }
 
         if (operandType.isUnknown()) {
-            return DataType.UNKNOWN;
+            return SemanticType.UNKNOWN;
         }
 
         switch (operator) {
             case MINUS:
-                if (operandType == DataType.NUMBER) {
-                    return DataType.NUMBER;
+                if (operandType.is(DataType.NUMBER)) {
+                    return SemanticType.NUMBER;
                 }
                 break;
             case EXCL:
-                if (operandType == DataType.BOOLEAN) {
-                    return DataType.BOOLEAN;
+                if (operandType.is(DataType.BOOLEAN)) {
+                    return SemanticType.BOOLEAN;
                 }
                 break;
             default:
                 errors.add(String.format("Unsupported unary operator '%s'.", operator));
-                return DataType.ERROR;
+                return SemanticType.ERROR;
         }
 
         errors.add(String.format(
@@ -329,16 +329,16 @@ public class SemanticAnalyzer {
                 operandType
         ));
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
-    private DataType resolvePlusType(DataType leftType, DataType rightType) {
-        if (leftType == DataType.NUMBER && rightType == DataType.NUMBER) {
-            return DataType.NUMBER;
+    private SemanticType resolvePlusType(SemanticType leftType, SemanticType rightType) {
+        if (leftType.is(DataType.NUMBER) && rightType.is(DataType.NUMBER)) {
+            return SemanticType.NUMBER;
         }
 
-        if (leftType == DataType.STRING || rightType == DataType.STRING) {
-            return DataType.STRING;
+        if (leftType.is(DataType.STRING) || rightType.is(DataType.STRING)) {
+            return SemanticType.STRING;
         }
 
         errors.add(String.format(
@@ -347,12 +347,12 @@ public class SemanticAnalyzer {
                 rightType
         ));
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
-    private DataType resolveNumericBinaryType(TokenType operator, DataType leftType, DataType rightType) {
-        if (leftType == DataType.NUMBER && rightType == DataType.NUMBER) {
-            return DataType.NUMBER;
+    private SemanticType resolveNumericBinaryType(TokenType operator, SemanticType leftType, SemanticType rightType) {
+        if (leftType.is(DataType.NUMBER) && rightType.is(DataType.NUMBER)) {
+            return SemanticType.NUMBER;
         }
 
         errors.add(String.format(
@@ -362,12 +362,12 @@ public class SemanticAnalyzer {
                 rightType
         ));
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
-    private DataType resolveComparisonType(TokenType operator, DataType leftType, DataType rightType) {
-        if (leftType == DataType.NUMBER && rightType == DataType.NUMBER) {
-            return DataType.BOOLEAN;
+    private SemanticType resolveComparisonType(TokenType operator, SemanticType leftType, SemanticType rightType) {
+        if (leftType.is(DataType.NUMBER) && rightType.is(DataType.NUMBER)) {
+            return SemanticType.BOOLEAN;
         }
 
         errors.add(String.format(
@@ -377,12 +377,12 @@ public class SemanticAnalyzer {
                 rightType
         ));
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
-    private DataType resolveEqualityType(TokenType operator, DataType leftType, DataType rightType) {
-        if (leftType == rightType) {
-            return DataType.BOOLEAN;
+    private SemanticType resolveEqualityType(TokenType operator, SemanticType leftType, SemanticType rightType) {
+        if (leftType.equals(rightType)) {
+            return SemanticType.BOOLEAN;
         }
 
         errors.add(String.format(
@@ -392,12 +392,12 @@ public class SemanticAnalyzer {
                 rightType
         ));
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
-    private DataType resolveLogicalType(TokenType operator, DataType leftType, DataType rightType) {
-        if (leftType == DataType.BOOLEAN && rightType == DataType.BOOLEAN) {
-            return DataType.BOOLEAN;
+    private SemanticType resolveLogicalType(TokenType operator, SemanticType leftType, SemanticType rightType) {
+        if (leftType.is(DataType.BOOLEAN) && rightType.is(DataType.BOOLEAN)) {
+            return SemanticType.BOOLEAN;
         }
 
         errors.add(String.format(
@@ -407,15 +407,15 @@ public class SemanticAnalyzer {
                 rightType
         ));
 
-        return DataType.ERROR;
+        return SemanticType.ERROR;
     }
 
-    private void validateConditionType(DataType conditionType, Statement statement) {
+    private void validateConditionType(SemanticType conditionType, Statement statement) {
         if (conditionType.isError() || conditionType.isUnknown()) {
             return;
         }
 
-        if (conditionType != DataType.BOOLEAN) {
+        if (!conditionType.is(DataType.BOOLEAN)) {
             errors.add(String.format(
                     "Condition in '%s' statement must have type BOOLEAN, got %s.",
                     getStatementName(statement),
