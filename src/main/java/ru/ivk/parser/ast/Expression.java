@@ -3,6 +3,8 @@ package ru.ivk.parser.ast;
 import lombok.Getter;
 import ru.ivk.lexer.TokenType;
 
+import java.util.List;
+
 /// <summary>
 /// Базовый класс для всех ВЫРАЖЕНИЙ (Expressions).
 ///
@@ -67,6 +69,39 @@ public class Expression {
 
         public VariableExpression(String name) {
             this.name = name;
+        }
+    }
+
+    @Getter
+    public static class ArrayExpression extends Expression {
+        public List<Expression> elements;
+
+        public ArrayExpression(List<Expression> elements) {
+            this.elements = elements;
+        }
+    }
+
+    @Getter
+    public static class IndexExpression extends Expression {
+        public Expression target;
+        public Expression index;
+
+        public IndexExpression(Expression target, Expression index) {
+            this.target = target;
+            this.index = index;
+        }
+    }
+
+    @Getter
+    public static class IndexAssignExpression extends Expression {
+        public Expression target;
+        public Expression index;
+        public Expression value;
+
+        public IndexAssignExpression(Expression target, Expression index, Expression value) {
+            this.target = target;
+            this.index = index;
+            this.value = value;
         }
     }
 
