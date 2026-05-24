@@ -196,6 +196,8 @@ public class SemanticAnalyzer {
 
                 return variableType;
             }
+        } else if (expression instanceof Expression.ArrayExpression) {
+            return analyzeArrayExpression((Expression.ArrayExpression) expression, null);
         } else if (expression instanceof Expression.BinaryExpression) {
             Expression.BinaryExpression b = (Expression.BinaryExpression) expression;
 
@@ -233,9 +235,10 @@ public class SemanticAnalyzer {
     }
 
     private void visitVarStatement(Statement.VarStatement varStatement) {
+        SemanticType declaredType = varStatement.semanticType;
         SemanticType initializerType = varStatement.initializer == null
                 ? SemanticType.ERROR
-                : visitExpression(varStatement.initializer);
+                : visitInitializerExpression(varStatement.initializer, declaredType);
         SemanticType variableType = resolveDeclaredVariableType(varStatement, initializerType);
 
         if (!environment.defineVariable(varStatement.name, variableType)) {
@@ -246,6 +249,70 @@ public class SemanticAnalyzer {
         if (varStatement.initializer != null) {
             environment.initializeVariable(varStatement.name);
         }
+    }
+
+    private SemanticType visitInitializerExpression(Expression initializer, SemanticType declaredType) {
+        if (initializer instanceof Expression.ArrayExpression) {
+            return analyzeArrayExpression((Expression.ArrayExpression) initializer, declaredType);
+        }
+
+        return visitExpression(initializer);
+    }
+
+    private SemanticType analyzeArrayExpression(Expression.ArrayExpression expression, SemanticType expectedType) {
+        if (expression.elements.isEmpty()) {
+            if (expectedType != null && expectedType.isArray()) {
+                return expectedType;
+            }
+
+            errors.add("Cannot infer type of empty array.");
+
+            return SemanticType.ERROR;
+        }
+
+        SemanticType elementType = null;
+
+        for (Expression element : expression.elements) {
+            SemanticType currentType = visitExpression(element);
+
+            if (currentType.isError()) {
+                return SemanticType.ERROR;
+            }
+
+            if (elementType == null) {
+                elementType = currentType;
+                continue;
+            }
+
+            if (!elementType.isUnknown()
+                    && !currentType.isUnknown()
+                    && !elementType.equals(currentType)) {
+                errors.add(String.format(
+                        "Array elements must have the same type: %s and %s.",
+                        elementType,
+                        currentType
+                ));
+
+                return SemanticType.ERROR;
+            }
+
+            if (elementType.isUnknown()) {
+                elementType = currentType;
+            }
+        }
+
+        SemanticType arrayType = SemanticType.arrayOf(elementType);
+
+        if (expectedType != null
+                && expectedType.isArray()
+                && !arrayType.isUnknown()
+                && !arrayType.equals(expectedType)) {
+            errors.add(String.format("Type mismatch in assignment: %s = %s.%n", expectedType, arrayType));
+
+            return SemanticType.ERROR;
+        }
+
+        return arrayType;
     }
 
     private SemanticType resolveDeclaredVariableType(Statement.VarStatement varStatement, SemanticType initializerType) {

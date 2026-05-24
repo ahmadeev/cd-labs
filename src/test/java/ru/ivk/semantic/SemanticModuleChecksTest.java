@@ -35,6 +35,34 @@ public class SemanticModuleChecksTest {
         assertFalse(semanticAnalyzer.getWarnings().isEmpty());
     }
 
+    @Test
+    void allowsArrayWithSameElementTypes() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var arr = [1, 2, 3];");
+
+        assertTrue(semanticAnalyzer.getErrors().isEmpty());
+    }
+
+    @Test
+    void allowsEmptyArrayWithExplicitType() {
+        SemanticAnalyzer semanticAnalyzer = analyze("Number[] arr = [];");
+
+        assertTrue(semanticAnalyzer.getErrors().isEmpty());
+    }
+
+    @Test
+    void reportsArrayWithMixedElementTypes() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var arr = [1, \"text\"];");
+
+        assertFalse(semanticAnalyzer.getErrors().isEmpty());
+    }
+
+    @Test
+    void reportsEmptyArrayWithoutExplicitType() {
+        SemanticAnalyzer semanticAnalyzer = analyze("var arr = [];");
+
+        assertFalse(semanticAnalyzer.getErrors().isEmpty());
+    }
+
     private SemanticAnalyzer analyze(String code) {
         Parser parser = new Parser(new Lexer(code).tokenize());
         List<Statement> ast = parser.parse();
