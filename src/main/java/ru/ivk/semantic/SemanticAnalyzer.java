@@ -200,6 +200,8 @@ public class SemanticAnalyzer {
             return analyzeArrayExpression((Expression.ArrayExpression) expression, null);
         } else if (expression instanceof Expression.IndexExpression) {
             return analyzeIndexExpression((Expression.IndexExpression) expression);
+        } else if (expression instanceof Expression.IndexAssignExpression) {
+            return analyzeIndexAssignExpression((Expression.IndexAssignExpression) expression);
         } else if (expression instanceof Expression.BinaryExpression) {
             Expression.BinaryExpression b = (Expression.BinaryExpression) expression;
 
@@ -245,6 +247,38 @@ public class SemanticAnalyzer {
         }
 
         return targetType.getElementType();
+    }
+
+    private SemanticType analyzeIndexAssignExpression(Expression.IndexAssignExpression expression) {
+        SemanticType targetType = visitExpression(expression.target);
+        SemanticType indexType = visitExpression(expression.index);
+        SemanticType valueType = visitExpression(expression.value);
+
+        validateArrayIndexType(indexType);
+
+        if (targetType.isError() || valueType.isError()) {
+            return SemanticType.ERROR;
+        }
+
+        if (targetType.isUnknown() || valueType.isUnknown()) {
+            return SemanticType.UNKNOWN;
+        }
+
+        if (!targetType.isArray()) {
+            errors.add(String.format("Only arrays can be indexed, got %s.", targetType));
+
+            return SemanticType.ERROR;
+        }
+
+        SemanticType elementType = targetType.getElementType();
+
+        if (!elementType.isUnknown() && !elementType.equals(valueType)) {
+            errors.add(String.format("Type mismatch in array assignment: %s = %s.%n", elementType, valueType));
+
+            return SemanticType.ERROR;
+        }
+
+        return elementType;
     }
 
     private SemanticType getTypeFromExpressionInstance(Expression expression) {
