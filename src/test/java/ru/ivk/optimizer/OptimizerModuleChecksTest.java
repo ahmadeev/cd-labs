@@ -149,6 +149,28 @@ public class OptimizerModuleChecksTest {
     }
 
     @Test
+    void keepsBlockScopeWhenSimplifyingIfWithTrueCondition() {
+        Statement.BlockStatement thenBranch = new Statement.BlockStatement(List.of(
+                new Statement.VarStatement(
+                        DataType.NUMBER,
+                        "local",
+                        new Expression.NumberExpression(1)
+                )
+        ));
+        Statement statement = new Statement.IfStatement(
+                new Expression.BooleanExpression(true),
+                thenBranch
+        );
+
+        Statement optimized = optimizer.optimizeStatement(statement);
+
+        Statement.BlockStatement block = assertInstanceOf(Statement.BlockStatement.class, optimized);
+        assertEquals(1, block.statements.size());
+        Statement.VarStatement local = assertInstanceOf(Statement.VarStatement.class, block.statements.get(0));
+        assertEquals("local", local.name);
+    }
+
+    @Test
     void simplifiesIfWithFalseCondition() {
         Statement thenBranch = new Statement.PrintStatement(new Expression.StringExpression("then"));
         Statement elseBranch = new Statement.PrintStatement(new Expression.StringExpression("else"));
@@ -163,6 +185,29 @@ public class OptimizerModuleChecksTest {
         Statement.PrintStatement print = assertInstanceOf(Statement.PrintStatement.class, optimized);
         Expression.StringExpression value = assertInstanceOf(Expression.StringExpression.class, print.expression);
         assertEquals("else", value.value);
+    }
+
+    @Test
+    void keepsBlockScopeWhenSimplifyingIfWithFalseCondition() {
+        Statement.BlockStatement elseBranch = new Statement.BlockStatement(List.of(
+                new Statement.VarStatement(
+                        DataType.NUMBER,
+                        "local",
+                        new Expression.NumberExpression(2)
+                )
+        ));
+        Statement statement = new Statement.IfStatement(
+                new Expression.BooleanExpression(false),
+                new Statement.PrintStatement(new Expression.StringExpression("then")),
+                elseBranch
+        );
+
+        Statement optimized = optimizer.optimizeStatement(statement);
+
+        Statement.BlockStatement block = assertInstanceOf(Statement.BlockStatement.class, optimized);
+        assertEquals(1, block.statements.size());
+        Statement.VarStatement local = assertInstanceOf(Statement.VarStatement.class, block.statements.get(0));
+        assertEquals("local", local.name);
     }
 
     @Test
