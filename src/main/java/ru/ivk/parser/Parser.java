@@ -210,6 +210,16 @@ public class Parser {
                 return new Expression.AssignExpression(((Expression.VariableExpression) expr).name, value);
             }
 
+            if (expr instanceof Expression.IndexExpression) {
+                Expression.IndexExpression indexExpression = (Expression.IndexExpression) expr;
+
+                return new Expression.IndexAssignExpression(
+                        indexExpression.target,
+                        indexExpression.index,
+                        value
+                );
+            }
+
             error(equals, "Invalid assignment target.");
             throw new ParseException();
         }

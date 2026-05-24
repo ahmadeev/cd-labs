@@ -105,4 +105,24 @@ public class ParserModuleChecksTest {
         assertInstanceOf(Expression.ArrayExpression.class, indexExpression.target);
         assertInstanceOf(Expression.NumberExpression.class, indexExpression.index);
     }
+
+    @Test
+    void parsesArrayIndexAssignmentExpression() {
+        Parser parser = new Parser(new Lexer("arr[1] = 10;").tokenize());
+
+        List<Statement> ast = parser.parse();
+
+        assertTrue(parser.getErrors().isEmpty());
+        assertEquals(1, ast.size());
+
+        Statement.ExpressionStatement statement = assertInstanceOf(Statement.ExpressionStatement.class, ast.get(0));
+        Expression.IndexAssignExpression assignment = assertInstanceOf(
+                Expression.IndexAssignExpression.class,
+                statement.expression
+        );
+
+        assertInstanceOf(Expression.VariableExpression.class, assignment.target);
+        assertInstanceOf(Expression.NumberExpression.class, assignment.index);
+        assertInstanceOf(Expression.NumberExpression.class, assignment.value);
+    }
 }
