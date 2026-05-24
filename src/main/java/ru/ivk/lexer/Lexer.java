@@ -46,6 +46,8 @@ public class Lexer {
             entry(")",TokenType.RPAREN),
             entry("{",TokenType.LBRACE),
             entry("}",TokenType.RBRACE),
+            entry("[",TokenType.LBRACKET),
+            entry("]",TokenType.RBRACKET),
             entry(";",TokenType.SEMICOLON),
             entry("\"",TokenType.QUOTE),
             entry(",",TokenType.COMMA)

@@ -27,6 +27,7 @@ public enum TokenType {
     // Grouping & Punctuation
     LPAREN, RPAREN, // ( )
     LBRACE, RBRACE, // { }
+    LBRACKET, RBRACKET, // [ ]
     SEMICOLON,      // ;
     QUOTE,          // "
     COMMA,          // ,
