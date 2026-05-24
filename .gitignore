@@ -40,4 +40,5 @@ build/
 helpers/memory/
 helpers/output/
 helpers/references/
+helpers/plans/
 helpers/tasks/

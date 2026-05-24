@@ -60,7 +60,9 @@ public class Parser {
         Token name = consume(TokenType.ID, "Expected function name.");
 
         consume(TokenType.LPAREN, "Expected '(' after function name.");
+
         List<String> parameters = new ArrayList<>();
+
         if (!check(TokenType.RPAREN)) {
             do {
                 Token parameter = consume(TokenType.ID, "Expected parameter name.");
@@ -72,6 +74,7 @@ public class Parser {
         consume(TokenType.LBRACE, "Expected '{' before function body.");
 
         Statement.BlockStatement body = new Statement.BlockStatement(parseBlock());
+
         return new FunctionStatement(name.value, parameters, body, keyword.line, keyword.column);
     }
 
@@ -159,6 +162,7 @@ public class Parser {
         }
 
         consume(TokenType.SEMICOLON, "Expected ';' after return statement.");
+
         return new ReturnStatement(value, keyword.line, keyword.column);
     }
 
@@ -299,6 +303,7 @@ public class Parser {
         while (true) {
             if (match(TokenType.LPAREN)) {
                 List<Expression> arguments = new ArrayList<>();
+                
                 if (!check(TokenType.RPAREN)) {
                     do {
                         arguments.add(parseExpression());
@@ -405,6 +410,7 @@ public class Parser {
         Token token = peek();
 
         error(token, message);
+
         throw new ParseException();
     }
 
