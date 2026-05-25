@@ -127,6 +127,22 @@ public class TreeInterpreter {
 
             return array.get(index);
         }
+        if (expr instanceof IndexAssignExpression) {
+            IndexAssignExpression indexAssignExpression = (IndexAssignExpression) expr;
+            Object target = evaluate(indexAssignExpression.target);
+            Object indexValue = evaluate(indexAssignExpression.index);
+            Object value = evaluate(indexAssignExpression.value);
+
+            if (!(target instanceof List)) {
+                throw new RuntimeException("Индексировать можно только массив.");
+            }
+
+            List<Object> array = (List<Object>) target;
+            int index = resolveArrayIndex(indexValue, array.size());
+            array.set(index, value);
+
+            return value;
+        }
         if (expr instanceof BinaryExpression) {
             BinaryExpression b = (BinaryExpression) expr;
             // Ленивые вычисления для && и ||
