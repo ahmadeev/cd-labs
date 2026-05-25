@@ -76,6 +76,15 @@ public class AstOptimizer {
         if (expression instanceof Expression.AssignExpression) {
             return optimizeAssignExpression((Expression.AssignExpression) expression);
         }
+        if (expression instanceof Expression.ArrayExpression) {
+            return optimizeArrayExpression((Expression.ArrayExpression) expression);
+        }
+        if (expression instanceof Expression.IndexExpression) {
+            return optimizeIndexExpression((Expression.IndexExpression) expression);
+        }
+        if (expression instanceof Expression.IndexAssignExpression) {
+            return optimizeIndexAssignExpression((Expression.IndexAssignExpression) expression);
+        }
         if (expression instanceof CallExpression) {
             return optimizeCallExpression((CallExpression) expression);
         }
@@ -189,6 +198,31 @@ public class AstOptimizer {
 
     private Expression optimizeAssignExpression(Expression.AssignExpression expression) {
         return new Expression.AssignExpression(expression.name, optimizeExpression(expression.value));
+    }
+
+    private Expression optimizeArrayExpression(Expression.ArrayExpression expression) {
+        List<Expression> elements = new ArrayList<>();
+
+        for (Expression element : expression.elements) {
+            elements.add(optimizeExpression(element));
+        }
+
+        return new Expression.ArrayExpression(elements);
+    }
+
+    private Expression optimizeIndexExpression(Expression.IndexExpression expression) {
+        return new Expression.IndexExpression(
+                optimizeExpression(expression.target),
+                optimizeExpression(expression.index)
+        );
+    }
+
+    private Expression optimizeIndexAssignExpression(Expression.IndexAssignExpression expression) {
+        return new Expression.IndexAssignExpression(
+                optimizeExpression(expression.target),
+                optimizeExpression(expression.index),
+                optimizeExpression(expression.value)
+        );
     }
 
     private Expression optimizeCallExpression(CallExpression expression) {

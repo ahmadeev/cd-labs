@@ -343,4 +343,64 @@ public class OptimizerModuleChecksTest {
         assertEquals("x", varStatement.name);
         assertEquals(6, initializer.value);
     }
+
+    @Test
+    void optimizesArrayElements() {
+        Expression expression = new Expression.ArrayExpression(List.of(
+                new Expression.BinaryExpression(
+                        new Expression.NumberExpression(1),
+                        TokenType.PLUS,
+                        new Expression.NumberExpression(2)
+                )
+        ));
+
+        Expression optimized = optimizer.optimizeExpression(expression);
+
+        Expression.ArrayExpression array = assertInstanceOf(Expression.ArrayExpression.class, optimized);
+        Expression.NumberExpression element = assertInstanceOf(Expression.NumberExpression.class, array.elements.get(0));
+        assertEquals(3, element.value);
+    }
+
+    @Test
+    void optimizesArrayIndexParts() {
+        Expression expression = new Expression.IndexExpression(
+                new Expression.ArrayExpression(List.of(new Expression.NumberExpression(10))),
+                new Expression.BinaryExpression(
+                        new Expression.NumberExpression(0),
+                        TokenType.PLUS,
+                        new Expression.NumberExpression(0)
+                )
+        );
+
+        Expression optimized = optimizer.optimizeExpression(expression);
+
+        Expression.IndexExpression index = assertInstanceOf(Expression.IndexExpression.class, optimized);
+        assertInstanceOf(Expression.ArrayExpression.class, index.target);
+        Expression.NumberExpression indexValue = assertInstanceOf(Expression.NumberExpression.class, index.index);
+        assertEquals(0, indexValue.value);
+    }
+
+    @Test
+    void keepsArrayIndexAssignmentAndOptimizesParts() {
+        Expression expression = new Expression.IndexAssignExpression(
+                new Expression.VariableExpression("arr"),
+                new Expression.NumberExpression(0),
+                new Expression.BinaryExpression(
+                        new Expression.NumberExpression(5),
+                        TokenType.STAR,
+                        new Expression.NumberExpression(2)
+                )
+        );
+
+        Expression optimized = optimizer.optimizeExpression(expression);
+
+        Expression.IndexAssignExpression assignment = assertInstanceOf(
+                Expression.IndexAssignExpression.class,
+                optimized
+        );
+        assertInstanceOf(Expression.VariableExpression.class, assignment.target);
+        assertInstanceOf(Expression.NumberExpression.class, assignment.index);
+        Expression.NumberExpression value = assertInstanceOf(Expression.NumberExpression.class, assignment.value);
+        assertEquals(10, value.value);
+    }
 }
