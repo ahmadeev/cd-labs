@@ -43,6 +43,11 @@ public class InterpreterModuleChecksTest {
         interpret("Number[] arr = [1, 2, 3]; print arr;");
     }
 
+    @Test
+    void interpretsArrayIndexReadProgram() {
+        interpret("Number[] arr = [1, 2, 3]; print arr[1];");
+    }
+
     private void interpret(String code) {
         Parser parser = new Parser(new Lexer(code).tokenize());
         List<Statement> ast = parser.parse();
