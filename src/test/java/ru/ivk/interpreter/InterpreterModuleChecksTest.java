@@ -53,6 +53,11 @@ public class InterpreterModuleChecksTest {
         interpret("Number[] arr = [1, 2, 3]; arr[1] = 10; print arr[1];");
     }
 
+    @Test
+    void handlesArrayIndexOutOfBoundsProgram() {
+        interpret("Number[] arr = [1, 2, 3]; print arr[10];");
+    }
+
     private void interpret(String code) {
         Parser parser = new Parser(new Lexer(code).tokenize());
         List<Statement> ast = parser.parse();
