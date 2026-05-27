@@ -9,7 +9,7 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        Parser parser = new Parser(new Lexer("fun add(x, y) { return x + y; } print add(5, 10);").tokenize());
+        Parser parser = new Parser(new Lexer("fun initArray(x, y) { return [x, y]; } print initArray(5, 10);").tokenize());
         List<Statement> ast = parser.parse();
 
         SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer();
