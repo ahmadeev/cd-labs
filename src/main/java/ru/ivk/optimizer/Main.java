@@ -1,12 +1,10 @@
 package ru.ivk.optimizer;
 
-import ru.ivk.interpreter.TreeInterpreter;
 import ru.ivk.lexer.Lexer;
 import ru.ivk.parser.Parser;
 import ru.ivk.parser.ast.Statement;
 import ru.ivk.semantic.SemanticAnalyzer;
 
-import javax.swing.plaf.nimbus.State;
 import java.util.List;
 
 public class Main {

@@ -3,11 +3,7 @@ package ru.ivk.parser;
 import lombok.Getter;
 import ru.ivk.lexer.Token;
 import ru.ivk.lexer.TokenType;
-import ru.ivk.parser.ast.CallExpression;
-import ru.ivk.parser.ast.Expression;
-import ru.ivk.parser.ast.FunctionStatement;
-import ru.ivk.parser.ast.ReturnStatement;
-import ru.ivk.parser.ast.Statement;
+import ru.ivk.parser.ast.*;
 import ru.ivk.semantic.DataType;
 import ru.ivk.semantic.SemanticType;
 

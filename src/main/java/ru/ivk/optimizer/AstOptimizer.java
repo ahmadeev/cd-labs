@@ -1,11 +1,7 @@
 package ru.ivk.optimizer;
 
 import ru.ivk.lexer.TokenType;
-import ru.ivk.parser.ast.CallExpression;
-import ru.ivk.parser.ast.Expression;
-import ru.ivk.parser.ast.FunctionStatement;
-import ru.ivk.parser.ast.ReturnStatement;
-import ru.ivk.parser.ast.Statement;
+import ru.ivk.parser.ast.*;
 
 import java.util.ArrayList;
 import java.util.List;
