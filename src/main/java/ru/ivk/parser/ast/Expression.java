@@ -1,6 +1,7 @@
 package ru.ivk.parser.ast;
 
 import lombok.Getter;
+import lombok.ToString;
 import ru.ivk.lexer.TokenType;
 
 import java.util.List;
@@ -29,6 +30,7 @@ public class Expression {
     /// Числовой литерал (например: 42, 3.14)
     /// </summary>
     @Getter
+    @ToString
     public static class NumberExpression extends Expression {
         public double value;
         public NumberExpression(double value) {
@@ -40,6 +42,7 @@ public class Expression {
     /// Строковый литерал
     /// </summary>
     @Getter
+    @ToString
     public static class StringExpression extends Expression {
         public String value;
 
@@ -52,6 +55,7 @@ public class Expression {
     /// Строковый литерал
     /// </summary>
     @Getter
+    @ToString
     public static class BooleanExpression extends Expression {
         public boolean value;
 
@@ -64,6 +68,7 @@ public class Expression {
     /// Обращение к переменной по имени (например: x)
     /// </summary>
     @Getter
+    @ToString
     public static class VariableExpression extends Expression {
         public String name;
 
@@ -73,6 +78,7 @@ public class Expression {
     }
 
     @Getter
+    @ToString
     public static class ArrayExpression extends Expression {
         public List<Expression> elements;
 
@@ -82,6 +88,7 @@ public class Expression {
     }
 
     @Getter
+    @ToString
     public static class IndexExpression extends Expression {
         public Expression target;
         public Expression index;
@@ -93,6 +100,7 @@ public class Expression {
     }
 
     @Getter
+    @ToString
     public static class IndexAssignExpression extends Expression {
         public Expression target;
         public Expression index;
@@ -110,6 +118,7 @@ public class Expression {
     /// Например: x + 5, y == 10, a && b
     /// </summary>
     @Getter
+    @ToString
     public static class BinaryExpression extends Expression {
         public Expression left;
         public TokenType operator; // Храним тип оператора (PLUS, MINUS, EQEQ, AND и т.д.)
@@ -128,6 +137,7 @@ public class Expression {
     /// Например: -x, !isValid
     /// </summary>
     @Getter
+    @ToString
     public static class UnaryExpression extends Expression {
         public TokenType operator; // MINUS или EXCL (!)
         public Expression right;
@@ -143,6 +153,7 @@ public class Expression {
     /// Почему это Expression? Чтобы можно было делать так: a = b = 5;
     /// </summary>
     @Getter
+    @ToString
     public static class AssignExpression extends Expression
     {
         public String name; // Имя переменной, в которую записываем

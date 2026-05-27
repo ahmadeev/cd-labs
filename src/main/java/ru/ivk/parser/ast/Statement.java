@@ -1,6 +1,7 @@
 package ru.ivk.parser.ast;
 
 import lombok.Getter;
+import lombok.ToString;
 import ru.ivk.semantic.DataType;
 import ru.ivk.semantic.SemanticType;
 
@@ -28,6 +29,7 @@ public class Statement {
     /// Позволяет использовать выражение там, где ожидается инструкция (например: "x = 5;" или "foo();")
     /// </summary>
     @Getter
+    @ToString
     public static class ExpressionStatement extends Statement {
         public Expression expression;
 
@@ -40,6 +42,7 @@ public class Statement {
     /// Вывод в консоль: print x + 2;
     /// </summary>
     @Getter
+    @ToString
     public static class PrintStatement extends Statement {
         public Expression expression;
 
@@ -52,6 +55,7 @@ public class Statement {
     /// Объявление новой переменной: var x = 5;
     /// </summary>
     @Getter
+    @ToString
     public static class VarStatement extends Statement {
         public DataType type;
         public SemanticType semanticType;
@@ -75,6 +79,7 @@ public class Statement {
     /// Жизненно необходимо для if и while.
     /// </summary>
     @Getter
+    @ToString
     public static class BlockStatement extends Statement {
         public List<Statement> statements;
         
@@ -87,6 +92,7 @@ public class Statement {
     /// Инструкция ветвления: if (условие) { ... } else { ... }
     /// </summary>
     @Getter
+    @ToString
     public static class IfStatement extends Statement
     {
         public Expression condition;
@@ -110,6 +116,7 @@ public class Statement {
     /// Цикл: while (условие) { ... }
     /// </summary>
     @Getter
+    @ToString
     public static class WhileStatement extends Statement {
         public Expression condition;
         public Statement body;
