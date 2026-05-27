@@ -9,7 +9,7 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        Parser parser = new Parser(new Lexer("print 5 + 10;").tokenize());
+        Parser parser = new Parser(new Lexer("print 5 + 10; if (false) { print \"false\"; }").tokenize());
         List<Statement> ast = parser.parse();
 
         SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer();
@@ -25,7 +25,15 @@ public class Main {
 
         List<Statement> optimizedAst = optimizer.optimize(ast);
 
-        System.out.println(ast);
-        System.out.println(optimizedAst);
+        System.out.println("ast:");
+        for (Statement stmt : ast) {
+            System.out.println(stmt);
+        }
+        System.out.println();
+
+        System.out.println("optimized ast:");
+        for (Statement stmt : optimizedAst) {
+            System.out.println(stmt);
+        }
     }
 }
