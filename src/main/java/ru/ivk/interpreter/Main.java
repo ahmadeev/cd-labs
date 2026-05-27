@@ -9,7 +9,18 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        Parser parser = new Parser(new Lexer("fun initArray(x, y) { return [x, y]; } print initArray(5, 10);").tokenize());
+        String[] examples = new String[]{
+                "var arr = [5, 10]; print arr; arr[1] = 15; print arr;",
+                "var arr = [5, 10]; arr[2] = 15;",
+        };
+
+        for (String example : examples) {
+            runExample(example);
+        }
+    }
+
+    static void runExample(String code) {
+        Parser parser = new Parser(new Lexer(code).tokenize());
         List<Statement> ast = parser.parse();
 
         SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer();
@@ -22,5 +33,7 @@ public class Main {
         }
 
         new TreeInterpreter().interpret(ast);
+
+        System.out.println("===== конец выполнения =====");
     }
 }

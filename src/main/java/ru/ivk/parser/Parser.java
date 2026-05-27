@@ -334,6 +334,7 @@ public class Parser {
                     throw new ParseException();
                 }
             } else if (match(TokenType.LBRACKET)) {
+                // парсим индексацию
                 Expression index = parseExpression();
                 consume(TokenType.RBRACKET, "Expected ']' after array index.");
 
@@ -375,6 +376,7 @@ public class Parser {
             return expr;
         }
 
+        // парсим массив
         if (match(TokenType.LBRACKET)) {
             return parseArrayExpression();
         }
